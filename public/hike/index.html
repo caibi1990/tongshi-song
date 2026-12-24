@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2a">
+<meta name="format-detection" content="telephone=no">
+<title>马峦山 → 梅沙尖 → 云海公园 · 60人团建徒步地图</title>
+<link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{
+  /* ---- theme tokens (Sites workbench / Nudge) ---- */
+  --site-bg:#e7ece8;
+  --site-fg:#101828;
+  --site-accent:#146c43;
+  --site-on-accent:#ffffff;
+  --site-surface:#ffffff;
+  --site-muted:#667085;
+  --site-border:rgba(16,24,40,.1);
+  --site-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+  --site-radius:16px;
+  --site-space:1;
+  --site-type:1;
+  --site-motion:1;
+  --ink:var(--site-fg); --ink2:#344054; --mut:var(--site-muted); --mut2:#98a2b3; --line:#e4e7ec; --bg:#f6f7f4;
+  --green:#16a34a; --green-d:#15803d; --orange:#ea580c; --violet:#7c3aed; --blue:#2563eb;
+  --red:#dc2626; --teal:#0f766e; --brand:var(--site-accent);
+  --peek: calc(86px + env(safe-area-inset-bottom));
+  --top-h: 118px;
+  --shadow: 0 10px 30px rgba(16,24,40,.16);
+  --font: var(--site-font);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink); font-family:var(--font); overscroll-behavior:none}
+button{font-family:inherit; cursor:pointer; border:0; background:none; padding:0; color:inherit}
+button:focus-visible{outline:2px solid #2563eb; outline-offset:2px}
+
+/* ============ MAP ============ */
+#map{position:fixed; inset:0; background:var(--site-bg); z-index:0; font-family:var(--font)}
+#map .fail{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:32px; text-align:center; color:var(--ink2); font-size:14px; line-height:1.7}
+.leaflet-container{font-family:var(--font)}
+.leaflet-control-attribution{display:none}
+
+/* ============ TOP BAR ============ */
+.topbar{
+  position:fixed; left:0; right:0; top:0; z-index:1000;
+  padding: calc(env(safe-area-inset-top) + 10px) calc(12px * var(--site-space, 1)) 4px;
+  background:linear-gradient(180deg, rgba(250,251,249,.985) 0%, rgba(250,251,249,.95) 62%, rgba(250,251,249,.72) 84%, rgba(250,251,249,0) 100%);
+  pointer-events:none;
+}
+.topbar > *{pointer-events:auto}
+.top-row{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+.titles{min-width:0}
+.eyebrow{font-size:calc(10.5px * var(--site-type, 1)); font-weight:800; letter-spacing:1.6px; color:var(--brand); margin-bottom:2px}
+h1{margin:0; font-size:calc(18px * var(--site-type, 1)); line-height:1.25; font-weight:800; letter-spacing:.2px; color:#0b1f16; white-space:nowrap}
+h1 .arr{color:#7ba58c; font-weight:700; margin:0 3px; font-size:calc(15px * var(--site-type, 1)); vertical-align:1px}
+.sub{margin:4px 2px 0; font-size:calc(11.5px * var(--site-type, 1)); color:var(--mut); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.1px}
+.layer-btn{
+  flex:none; display:inline-flex; align-items:center; gap:5px; height:36px; padding:0 12px 0 10px;
+  border-radius:999px; background:var(--site-surface); border:1px solid rgba(16,24,40,.1);
+  box-shadow:0 4px 14px rgba(16,24,40,.12); font-size:12.5px; font-weight:700; color:var(--ink2);
+  transition:all calc(.2s * var(--site-motion, 1)) ease; margin-top:2px;
+}
+.layer-btn svg{width:17px; height:17px}
+.layer-btn.on{background:#0f2e1f; color:#fff; border-color:#0f2e1f}
+.chips{display:flex; gap:6px; overflow-x:auto; padding:9px 0 8px; margin:0 calc(-12px * var(--site-space, 1)); padding-left:calc(12px * var(--site-space, 1)); padding-right:calc(12px * var(--site-space, 1)); scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:none; display:inline-flex; align-items:center; gap:4px; height:31px; padding:0 10px;
+  border-radius:999px; background:rgba(255,255,255,.95); border:1px solid var(--site-border);
+  box-shadow:0 2px 8px rgba(16,24,40,.07); font-size:12px; font-weight:700; color:var(--ink2);
+  transition:all calc(.18s * var(--site-motion, 1)) ease; white-space:nowrap;
+}
+.chip .dot{width:7px; height:7px; border-radius:50%; flex:none}
+.chip i{font-style:normal; font-size:10px; font-weight:800; opacity:.62; margin-left:2px}
+.chip.active{background:#101828; color:#fff; border-color:#101828; box-shadow:0 4px 12px rgba(16,24,40,.28)}
+.chip.active i{opacity:.75}
+
+/* ============ FLOATING BUTTONS ============ */
+.fabs{position:fixed; right:10px; top:calc(var(--top-h) + 6px); z-index:990; display:flex; flex-direction:column; gap:8px}
+.fab{
+  width:40px; height:40px; border-radius:50%; background:var(--site-surface); color:var(--ink2);
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 14px rgba(16,24,40,.16); border:1px solid rgba(16,24,40,.06);
+  transition:transform calc(.15s * var(--site-motion, 1)) ease, background calc(.2s * var(--site-motion, 1)) ease, color calc(.2s * var(--site-motion, 1)) ease;
+}
+.fab:active{transform:scale(.94)}
+.fab svg{width:19px; height:19px}
+.fab.locating{color:#2563eb; background:#eff6ff; animation:locpulse calc(1s * var(--site-motion, 1)) ease-in-out infinite}
+@keyframes locpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+/* ============ LEGEND ============ */
+.legend{position:fixed; left:10px; bottom:calc(var(--peek) + 10px); z-index:990; display:flex; flex-direction:column-reverse; align-items:flex-start; gap:8px; transition:opacity calc(.2s * var(--site-motion, 1)) ease}
+body.sheet-open .legend{opacity:0; pointer-events:none}
+.legend-btn{
+  display:inline-flex; align-items:center; gap:5px; height:34px; padding:0 12px 0 9px; border-radius:999px;
+  background:rgba(255,255,255,.96); border:1px solid rgba(16,24,40,.08); box-shadow:0 4px 14px rgba(16,24,40,.14);
+  font-size:12px; font-weight:700; color:var(--ink2);
+}
+.legend-btn svg{width:15px; height:15px}
+.legend-panel{
+  display:none; width:206px; padding:11px 12px 10px; border-radius:calc(var(--site-radius) - 2px); background:rgba(255,255,255,.97);
+  box-shadow:var(--shadow); border:1px solid rgba(16,24,40,.06); font-size:11.5px; color:var(--ink2);
+}
+.legend.open .legend-panel{display:block}
+.legend-panel .lg{display:flex; align-items:center; gap:8px; padding:3.5px 0; font-weight:600; line-height:1.35}
+.lg .ln{flex:none; width:26px; height:0; border-top:4px solid var(--c); border-radius:2px}
+.lg .ln.dash{border-top-style:dashed; border-top-width:3.5px}
+.lg .ln.cased{box-shadow:0 0 0 1.5px #fff inset}
+.pins{display:flex; flex-wrap:wrap; gap:6px 9px; margin-top:8px; padding-top:8px; border-top:1px dashed var(--line)}
+.pins span{display:inline-flex; align-items:center; gap:4px; font-weight:600}
+.pins b{display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50% 50% 50% 50%; background:var(--c); color:#fff; font-size:10px; font-weight:800; border:1.5px solid #fff; box-shadow:0 1px 4px rgba(16,24,40,.25)}
+.pins b.sq{border-radius:4px}
+.pins b.dotb{border-radius:50%; width:11px; height:11px}
+.legend-note{margin-top:8px; padding-top:7px; border-top:1px dashed var(--line); font-size:10.5px; color:var(--mut); line-height:1.5}
+
+/* ============ BOTTOM SHEET ============ */
+.sheet{
+  position:fixed; left:0; right:0; bottom:0; z-index:1100; height:min(76vh, 690px);
+  background:var(--site-surface); border-radius:calc(var(--site-radius) + 6px) calc(var(--site-radius) + 6px) 0 0; box-shadow:0 -12px 44px rgba(16,24,40,.22);
+  display:flex; flex-direction:column; overflow:hidden;
+  transform:translateY(calc(100% - var(--peek)));
+  transition:transform calc(.34s * var(--site-motion, 1)) cubic-bezier(.32,.72,0,1);
+  will-change:transform;
+}
+.sheet.open{transform:translateY(0)}
+.sheet.dragging{transition:none}
+.sheet-grip{flex:none; height:22px; display:flex; align-items:center; justify-content:center; cursor:grab; touch-action:none; padding-top:6px}
+.sheet-grip .bar{width:40px; height:4.5px; border-radius:3px; background:#d0d5dd}
+.sheet-tabs{flex:none; display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin:6px calc(14px * var(--site-space, 1)) 8px; padding:4px; background:#f2f4f7; border-radius:calc(var(--site-radius) * .75)}
+.tab{height:34px; border-radius:calc(var(--site-radius) * .56); font-size:calc(12.5px * var(--site-type, 1)); font-weight:700; color:#475467; transition:all calc(.18s * var(--site-motion, 1)) ease; white-space:nowrap}
+.tab.active{background:var(--site-surface); color:#101828; box-shadow:0 1px 4px rgba(16,24,40,.14)}
+.sheet-body{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:2px calc(14px * var(--site-space, 1)) calc(22px + env(safe-area-inset-bottom))}
+.sheet:not(.open) .sheet-body{pointer-events:none}
+.panel{display:none}
+.panel.active{display:block}
+
+/* ---- stats card ---- */
+.stats-card{
+  display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:calc(13px * var(--site-space, 1)) 6px calc(12px * var(--site-space, 1)); border-radius:var(--site-radius);
+  background:radial-gradient(120% 160% at 0% 0%, #1d5c3e 0%, #0f3d2a 55%, #0b2f20 100%); color:var(--site-on-accent);
+  box-shadow:0 8px 22px rgba(15,61,42,.28); margin-top:2px;
+}
+.stat{text-align:center; position:relative}
+.stat + .stat::before{content:""; position:absolute; left:0; top:14%; bottom:14%; width:1px; background:rgba(255,255,255,.14)}
+.stat b{display:block; font-size:calc(16.5px * var(--site-type, 1)); font-weight:800; letter-spacing:.2px; line-height:1.15; font-variant-numeric:tabular-nums}
+.stat b small{font-size:calc(9.5px * var(--site-type, 1)); font-weight:700; opacity:.75; margin-left:1px}
+.stat span{display:block; margin-top:3px; font-size:calc(10px * var(--site-type, 1)); color:rgba(255,255,255,.68); font-weight:600; letter-spacing:.3px}
+.sec-title{display:flex; align-items:center; gap:7px; margin:calc(18px * var(--site-space, 1)) 2px 6px; font-size:calc(11.5px * var(--site-type, 1)); font-weight:800; letter-spacing:1.2px; color:var(--mut)}
+.sec-title::before{content:""; width:3px; height:12px; border-radius:2px; background:var(--brand)}
+.sec-title em{font-style:normal; font-weight:600; letter-spacing:0; color:var(--mut2); font-size:calc(11px * var(--site-type, 1)); margin-left:auto}
+
+/* ---- timeline ---- */
+.tl{display:flex; flex-direction:column; gap:2px}
+.tl-item{display:grid; grid-template-columns:80px 1fr; gap:calc(10px * var(--site-space, 1)); padding:10px 8px 10px 6px; border-radius:calc(var(--site-radius) - 4px); cursor:pointer; transition:background calc(.15s * var(--site-motion, 1)) ease; text-align:left; width:100%}
+.tl-item:hover{background:#f8fafc}
+.tl-item.active{background:#f0fdf4; box-shadow:inset 0 0 0 1.5px #bbf7d0}
+.tl-time{font-size:12px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; padding-top:1px; line-height:1.45; word-break:keep-all}
+.tl-main{border-left:2px solid #e4e7ec; padding-left:13px; position:relative; min-width:0}
+.tl-main::before{content:""; position:absolute; left:-6px; top:4px; width:10px; height:10px; border-radius:50%; background:#fff; border:2.5px solid var(--green); box-sizing:border-box}
+.tl-item[data-gate] .tl-main::before{border-color:#f04438}
+.tl-item.active .tl-main::before{background:var(--green); border-color:var(--green)}
+.tl-title{font-size:calc(13.5px * var(--site-type, 1)); font-weight:750; font-weight:700; color:var(--ink); line-height:1.42; display:flex; justify-content:space-between; align-items:flex-start; gap:8px}
+.tl-go{flex:none; font-size:calc(10.5px * var(--site-type, 1)); font-weight:700; color:var(--green-d); background:#dcfce7; border-radius:6px; padding:1.5px 6px; margin-top:1px; white-space:nowrap}
+.tl-meta{font-size:calc(11.5px * var(--site-type, 1)); color:#475467; margin-top:2px; font-weight:700}
+.tl-desc{font-size:calc(12px * var(--site-type, 1)); color:var(--mut); line-height:1.55; margin-top:2px}
+.tl-gate{display:inline-flex; align-items:center; gap:5px; margin-top:6px; font-size:11px; font-weight:700; color:#b42318; background:#fef3f2; border:1px solid #fecdca; border-radius:7px; padding:1.5px 7px; line-height:1.5}
+.tl-gate::before{content:""; width:5px; height:5px; border-radius:50%; background:#f04438; flex:none}
+
+/* ---- gates grid ---- */
+.gates{display:grid; grid-template-columns:1fr 1fr; gap:7px}
+.gate-item{display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:11px; background:#fff7f6; border:1px solid #fde3df}
+.gate-item b{font-size:13px; font-weight:800; color:#b42318; font-variant-numeric:tabular-nums; flex:none}
+.gate-item span{font-size:11.5px; color:#7a271a; font-weight:600; line-height:1.3}
+
+/* ---- note card ---- */
+.note-card{margin-top:8px; padding:calc(12px * var(--site-space, 1)) calc(13px * var(--site-space, 1)); border-radius:calc(var(--site-radius) - 2px); background:#f0f9ff; border:1px solid #d3ebfb}
+.note-card h5{margin:0 0 4px; font-size:12.5px; font-weight:800; color:#0b4a6f; display:flex; align-items:center; gap:6px}
+.note-card p{margin:0; font-size:12px; line-height:1.65; color:#0f4c6e}
+.foot{margin:18px 2px 0; padding-top:12px; border-top:1px dashed var(--line); font-size:10.5px; line-height:1.65; color:var(--mut2)}
+
+/* ---- evac cards ---- */
+.evac-card{padding:calc(12px * var(--site-space, 1)) calc(13px * var(--site-space, 1)) calc(11px * var(--site-space, 1)); border-radius:calc(var(--site-radius) - 2px); background:var(--site-surface); border:1px solid var(--site-border); box-shadow:0 2px 10px rgba(16,24,40,.05); margin-bottom:9px}
+.evac-card.alert{background:#fff5f4; border-color:#fecdca}
+.evac-head{display:flex; align-items:center; gap:9px}
+.evac-no{flex:none; width:26px; height:26px; border-radius:50%; background:#f97316; color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; box-shadow:0 2px 6px rgba(249,115,22,.35)}
+.evac-card.alert .evac-no{background:#dc2626; box-shadow:0 2px 6px rgba(220,38,38,.35); border-radius:8px}
+.evac-card.c-end .evac-no{background:var(--teal); box-shadow:0 2px 6px rgba(15,118,110,.35)}
+.evac-title{flex:1; min-width:0}
+.evac-title h4{margin:0; font-size:calc(13.5px * var(--site-type, 1)); font-weight:800; color:var(--ink); line-height:1.35}
+.evac-title .tm{display:inline-block; margin-top:2px; font-size:11px; font-weight:700; color:#b54708; background:#fffaeb; border:1px solid #fedf89; border-radius:6px; padding:0 6px; line-height:1.6}
+.evac-card.alert .evac-title .tm{color:#b42318; background:#fef3f2; border-color:#fecdca}
+.evac-list{margin:9px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px}
+.evac-list li{position:relative; padding-left:14px; font-size:calc(12.5px * var(--site-type, 1)); line-height:1.6; color:var(--ink2)}
+.evac-list li::before{content:""; position:absolute; left:2px; top:8px; width:5px; height:5px; border-radius:50%; background:#f97316}
+.evac-card.alert .evac-list li::before{background:#dc2626}
+.evac-card.alert .evac-list li{color:#7a271a; font-weight:600}
+.link-btn{display:inline-flex; align-items:center; gap:4px; margin-top:9px; height:28px; padding:0 10px; border-radius:8px; background:#f2f4f7; color:var(--ink2); font-size:11.5px; font-weight:700; transition:all calc(.15s * var(--site-motion, 1)) ease}
+.link-btn:hover{background:#e4e7ec}
+.link-btn svg{width:12px; height:12px}
+
+/* ---- tips cards ---- */
+.tip-card{padding:calc(13px * var(--site-space, 1)) calc(14px * var(--site-space, 1)) calc(11px * var(--site-space, 1)); border-radius:calc(var(--site-radius) - 2px); background:var(--site-surface); border:1px solid var(--site-border); box-shadow:0 2px 10px rgba(16,24,40,.05); margin-bottom:9px}
+.tip-card h4{margin:0 0 7px; font-size:calc(13.5px * var(--site-type, 1)); font-weight:800; color:var(--ink); display:flex; align-items:center; gap:7px}
+.tip-card h4 .ico{flex:none; width:24px; height:24px; border-radius:8px; background:#e8f5ee; color:var(--brand); display:inline-flex; align-items:center; justify-content:center}
+.tip-card h4 .ico svg{width:14px; height:14px}
+.tip-card ul{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px}
+.tip-card li{position:relative; padding-left:14px; font-size:calc(12.5px * var(--site-type, 1)); line-height:1.62; color:var(--ink2)}
+.tip-card li::before{content:""; position:absolute; left:2px; top:8px; width:5px; height:5px; border-radius:50%; background:#16a34a}
+.tip-card p{margin:0; font-size:calc(12.5px * var(--site-type, 1)); line-height:1.65; color:var(--ink2)}
+.tip-card.warn{background:#fffaeb; border-color:#fedf89}
+.tip-card.warn h4{color:#93370d}
+.tip-card.warn .ico{background:#fef0c7; color:#b54708}
+.tip-card.warn li::before{background:#f79009}
+.tip-card.src{background:#f9fafb; box-shadow:none}
+.tip-card.src li::before{background:#98a2b3}
+.tip-card b{font-weight:800; color:var(--ink)}
+.fare{display:flex; gap:8px; margin:8px 0 2px}
+.fare div{flex:1; padding:8px 10px; border-radius:10px; background:#f0fdf4; border:1px solid #bbf7d0; text-align:center}
+.fare b{display:block; font-size:15px; color:#166534}
+.fare span{font-size:10.5px; color:#3f6212; font-weight:600}
+
+/* ============ MARKERS ============ */
+.marker{position:relative; width:38px; height:40px}
+.pin{
+  position:absolute; left:4px; top:2px; width:30px; height:30px; border-radius:50% 50% 50% 0;
+  background:var(--c); border:2px solid #fff; transform:rotate(-45deg);
+  box-shadow:0 4px 10px rgba(16,24,40,.38); display:flex; align-items:center; justify-content:center;
+}
+.pin .g{transform:rotate(45deg); display:flex; align-items:center; justify-content:center; color:#fff; font-style:normal; font-weight:800; font-size:13.5px; line-height:1; font-family:var(--font); letter-spacing:0}
+.pin .g svg{width:15px; height:15px; display:block}
+.marker.size-l .pin{width:32px; height:32px; left:3px; top:1px}
+.marker.size-s .pin{width:27px; height:27px; left:5.5px; top:3px}
+.marker.size-s .pin .g{font-size:12px}
+.subbus{
+  position:absolute; right:-1px; top:-2px; width:16px; height:16px; border-radius:50%;
+  background:var(--blue); border:1.5px solid #fff; display:flex; align-items:center; justify-content:center;
+  color:#fff; box-shadow:0 2px 5px rgba(16,24,40,.35);
+}
+.subbus svg{width:9px; height:9px; display:block}
+.marker.pulse::before{
+  content:""; position:absolute; left:50%; top:17px; width:34px; height:34px; margin:-17px 0 0 -17px;
+  border-radius:50%; background:rgba(220,38,38,.5); animation:pulse calc(2.2s * var(--site-motion, 1)) ease-out infinite; z-index:0;
+}
+@keyframes pulse{0%{transform:scale(.55); opacity:.8} 100%{transform:scale(1.9); opacity:0}}
+.marker.dot-wrap{width:16px; height:16px}
+.dot{width:14px; height:14px; border-radius:50%; background:var(--c); border:2.5px solid #fff; box-shadow:0 2px 6px rgba(16,24,40,.4); margin:1px}
+.dot.land{width:11px; height:11px; margin:2.5px; border-width:2px; opacity:.9}
+
+/* leaflet popup */
+.leaflet-popup-content-wrapper{border-radius:var(--site-radius); background:var(--site-surface); box-shadow:0 14px 38px rgba(16,24,40,.26); padding:0; overflow:hidden}
+.leaflet-popup-content{margin:0 !important; width:278px !important; max-width:calc(100vw - 44px) !important; font-family:var(--font); line-height:1.5}
+.leaflet-popup-tip{box-shadow:0 4px 12px rgba(16,24,40,.14)}
+.leaflet-container a.leaflet-popup-close-button{
+  top:9px; right:9px; width:24px; height:24px; padding:0; font:400 17px/23px var(--font); color:#667085;
+  background:#f2f4f7; border-radius:50%; text-align:center;
+}
+.leaflet-container a.leaflet-popup-close-button:hover{background:#e4e7ec; color:#101828}
+.pop{padding:calc(14px * var(--site-space, 1)) calc(14px * var(--site-space, 1)) calc(13px * var(--site-space, 1))}
+.pop-kicker{font-size:calc(10.5px * var(--site-type, 1)); font-weight:800; letter-spacing:.9px; color:var(--brand); margin-bottom:3px; padding-right:24px}
+.pop-kicker.k-evac{color:#c2410c}
+.pop-kicker.k-decision{color:#b42318}
+.pop-kicker.k-end{color:var(--teal)}
+.pop-kicker.k-summit{color:#6d28d9}
+.pop-kicker.k-bus{color:var(--blue)}
+.pop-kicker.k-start{color:var(--green-d)}
+.pop h3{margin:0 0 6px; font-size:calc(16.5px * var(--site-type, 1)); font-weight:800; color:var(--ink); line-height:1.3; padding-right:16px}
+.pop-badges{display:flex; flex-wrap:wrap; gap:4px; margin:0 0 8px}
+.bdg{font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:6px; line-height:1.5}
+.bdg-start{background:#dcfce7; color:#166534}
+.bdg-end{background:#ccfbf1; color:#115e59}
+.bdg-evac{background:#ffedd5; color:#9a3412}
+.bdg-decision{background:#fee4e2; color:#b42318}
+.bdg-bus{background:#dbeafe; color:#1d4ed8}
+.bdg-trail{background:#dcfce7; color:#166534}
+.bdg-summit{background:#ede9fe; color:#5b21b6}
+.pop-time{display:flex; align-items:flex-start; gap:6px; font-size:12.5px; font-weight:700; color:#b54708; background:#fffaeb; border:1px solid #fedf89; border-radius:9px; padding:6px 9px; margin-bottom:9px; line-height:1.45}
+.pop-time.dim{color:#475467; background:#f8fafc; border-color:#e4e7ec}
+.pop ul{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px}
+.pop li{position:relative; padding-left:13px; font-size:calc(12.8px * var(--site-type, 1)); line-height:1.58; color:#344054}
+.pop li::before{content:""; position:absolute; left:2px; top:7px; width:5px; height:5px; border-radius:50%; background:#98a2b3}
+.pop-tip{margin-top:9px; font-size:11.5px; line-height:1.55; color:#475467; background:#f2f4f7; border-radius:9px; padding:7px 9px}
+.pop-tip b{color:#344054}
+
+/* leaflet labels */
+.leaflet-tooltip.lbl{
+  background:rgba(255,255,255,.95); border:0; border-radius:7px; box-shadow:0 2px 8px rgba(16,24,40,.22);
+  padding:2px 7px; font-size:11.5px; font-weight:700; color:#101828; white-space:nowrap; font-family:var(--font);
+  line-height:1.45; letter-spacing:.1px;
+}
+.leaflet-tooltip.lbl::before{display:none}
+.leaflet-tooltip.lbl-strong{font-size:12px; padding:2.5px 8px; background:#fff}
+.leaflet-tooltip.lbl-evac{color:#9a3412}
+.leaflet-tooltip.lbl-decision{color:#b42318}
+.leaflet-tooltip.lbl-end{color:#115e59}
+.leaflet-tooltip.lbl-summit{color:#5b21b6}
+.leaflet-tooltip.lbl-minor{display:none; font-size:11px; padding:1.5px 6px; font-weight:600; color:#344054; background:rgba(255,255,255,.9)}
+.z-minor .leaflet-tooltip.lbl-minor{display:block}
+.me-dot{width:16px; height:16px; border-radius:50%; background:#2563eb; border:3px solid #fff; box-shadow:0 0 0 6px rgba(37,99,235,.22), 0 2px 8px rgba(16,24,40,.35)}
+
+/* ============ TOAST ============ */
+.toast{
+  position:fixed; left:50%; top:calc(var(--top-h) + 14px); transform:translate(-50%, -12px); z-index:1300;
+  width:max-content; max-width:82vw; padding:9px 14px; border-radius:12px; background:rgba(16,24,40,.92); color:#fff;
+  font-size:12.5px; font-weight:600; line-height:1.5; box-shadow:var(--shadow); opacity:0; pointer-events:none;
+  transition:opacity calc(.22s * var(--site-motion, 1)) ease, transform calc(.22s * var(--site-motion, 1)) ease; text-align:center;
+}
+.toast.show{opacity:1; transform:translate(-50%, 0)}
+
+/* ============ DESKTOP ============ */
+@media (max-width: 400px){
+  .chip{padding:0 8px; font-size:11.5px; gap:3px}
+  .chips{gap:5px}
+  .sub{font-size:11px}
+}
+@media (min-width: 900px){
+  .topbar{left:432px; padding-left:16px; padding-right:16px}
+  .chips{margin:0 -16px; padding-left:16px; padding-right:16px}
+  .sheet{
+    left:16px; top:16px; bottom:16px; right:auto; width:404px; height:auto; border-radius:calc(var(--site-radius) + 6px);
+    transform:none !important; box-shadow:0 16px 48px rgba(16,24,40,.2); border:1px solid rgba(16,24,40,.06);
+  }
+  .sheet-grip{display:none}
+  .sheet-tabs{margin-top:14px}
+  .sheet-body{padding-bottom:22px}
+  .legend{left:436px; bottom:18px}
+  body.sheet-open .legend{opacity:1; pointer-events:auto}
+  .fabs{top:auto; bottom:96px; right:16px}
+  .toast{left:calc(50% + 216px); top:calc(var(--top-h) + 14px)}
+  .leaflet-popup-content{width:300px !important; max-width:300px !important}
+  .leaflet-popup-content-wrapper{min-width:0}
+  .tl-item{grid-template-columns:86px 1fr}
+}
+@media (min-width: 900px) and (max-height: 640px){
+  .sheet{height:auto}
+}
+@media (prefers-reduced-motion: reduce){
+  .marker.pulse::before{animation:none; display:none}
+  .sheet{transition:none}
+  .fab.locating{animation:none}
+}
+</style>
+</head>
+<body>
+
+<div id="map" aria-label="马峦山至梅沙尖至云海公园徒步路线地图"></div>
+<noscript><div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#f6f7f4;z-index:2000;text-align:center;line-height:1.8">需要启用 JavaScript 才能查看地图。</div></noscript>
+
+<header class="topbar" id="topbar">
+  <div class="top-row">
+    <div class="titles">
+      <div class="eyebrow">团建徒步 · 路线地图</div>
+      <h1>马峦山<span class="arr">→</span>梅沙尖<span class="arr">→</span>云海公园</h1>
+    </div>
+    <button class="layer-btn" id="satBtn" type="button" aria-label="切换卫星底图" title="切换底图">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+      <span>卫星</span>
+    </button>
+  </div>
+  <div class="sub">60人 · 9:30 西北门出发 · 10.93km · ↑795m · 最高757m</div>
+  <div class="chips" id="chips" role="group" aria-label="地点筛选"></div>
+</header>
+
+<div class="fabs" id="fabs">
+  <button class="fab" id="locBtn" type="button" title="定位到我" aria-label="定位到我">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v3.2M12 18.8V22M2 12h3.2M18.8 12H22"/></svg>
+  </button>
+  <button class="fab" id="homeBtn" type="button" title="回到全览" aria-label="回到全览">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+  </button>
+</div>
+
+<div class="legend" id="legend">
+  <button class="legend-btn" id="legendBtn" type="button" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h8"/></svg>图例
+  </button>
+  <div class="legend-panel">
+    <div class="lg"><span class="ln" style="--c:#16a34a"></span>徒步 · 前段（西北门→雕塑园）</div>
+    <div class="lg"><span class="ln" style="--c:#ea580c"></span>徒步 · 登顶（雕塑园→梅沙尖）</div>
+    <div class="lg"><span class="ln" style="--c:#7c3aed"></span>徒步 · 下撤（梅沙尖→云海公园）</div>
+    <div class="lg"><span class="ln dash" style="--c:#2563eb"></span>云海专线D（招呼站⇄云海公园）</div>
+    <div class="pins">
+      <span><b style="--c:#16a34a">起</b>起点</span>
+      <span><b style="--c:#0f766e">终</b>终点</span>
+      <span><b style="--c:#dc2626">决</b>分流决策点</span>
+      <span><b style="--c:#f97316">撤</b>撤离点</span>
+      <span><b style="--c:#2563eb">巴</b>D线站</span>
+      <span><b class="sq" style="--c:#6d28d9">顶</b>峰顶</span>
+      <span><b class="dotb" style="--c:#15803d"></b>途经点</span>
+      <span><b class="dotb" style="--c:#64748b"></b>地标</span>
+    </div>
+    <div class="legend-note">分段里程为按图1轨迹与 OpenStreetMap 步道/大盐线复刻估算，合计约 10.3km（图1记录 10.93km）。</div>
+  </div>
+</div>
+
+<section class="sheet" id="sheet" aria-label="行程与撤离信息">
+  <div class="sheet-grip" id="sheetGrip"><div class="bar"></div></div>
+  <div class="sheet-tabs" id="sheetTabs" role="tablist">
+    <button class="tab active" data-tab="plan" type="button" role="tab">行程 &amp; 关门</button>
+    <button class="tab" data-tab="evac" type="button" role="tab">撤离 &amp; 分流</button>
+    <button class="tab" data-tab="tips" type="button" role="tab">公交 &amp; 清单</button>
+  </div>
+  <div class="sheet-body" id="sheetBody">
+    <div class="panel active" id="panel-plan"></div>
+    <div class="panel" id="panel-evac"></div>
+    <div class="panel" id="panel-tips"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>if(!window.L){document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');}</script>
+<script>
+(function(){
+'use strict';
+var mapEl = document.getElementById('map');
+if(!window.L){
+  mapEl.innerHTML = '<div class="fail">地图组件（Leaflet）加载失败。<br>请检查网络后刷新页面；离线时无法加载底图与地图库。</div>';
+  return;
+}
+
+/* ================= DATA ================= */
+var DATA = {"sections": [{"id": "A", "name": "西北门 → 三洲田水库（招呼站）", "pts": [[22.66003, 114.28798], [22.65993, 114.28806], [22.6598, 114.28813], [22.65966, 114.28818], [22.65948, 114.28823], [22.65931, 114.28829], [22.65871, 114.28853], [22.65855, 114.28861], [22.6584, 114.28872], [22.65824, 114.28884], [22.65815, 114.2889], [22.65806, 114.28893], [22.65792, 114.28897], [22.65777, 114.28899], [22.65763, 114.28899], [22.65748, 114.28897], [22.65705, 114.28889], [22.65652, 114.28888], [22.65456, 114.28924], [22.65338, 114.2895], [22.65244, 114.28956], [22.6521, 114.2894], [22.652, 114.28936], [22.65192, 114.28932], [22.65186, 114.28921], [22.65189, 114.28909], [22.65192, 114.289], [22.65179, 114.2889], [22.6517, 114.28887], [22.65141, 114.28874], [22.65114, 114.28856], [22.6511, 114.28831], [22.65097, 114.28819], [22.65093, 114.28804], [22.65082, 114.288], [22.65067, 114.28742], [22.65064, 114.2873], [22.6505, 114.28708], [22.65037, 114.28717], [22.65, 114.28703], [22.64998, 114.28704], [22.65007, 114.28713], [22.64998, 114.28709], [22.64995, 114.2871], [22.6499, 114.2871], [22.64986, 114.28703], [22.64981, 114.28705], [22.64968, 114.28705], [22.64969, 114.28714], [22.64961, 114.28714], [22.6495, 114.28701], [22.64935, 114.28707], [22.64931, 114.28708], [22.64927, 114.28716], [22.64929, 114.2872], [22.64932, 114.28726], [22.64936, 114.28727], [22.64933, 114.28731], [22.64926, 114.28728], [22.64923, 114.28727], [22.64889, 114.28731], [22.64877, 114.28741], [22.64871, 114.28754], [22.6485, 114.28757], [22.64836, 114.28774], [22.6482, 114.28768], [22.64809, 114.28762], [22.64794, 114.28747], [22.64772, 114.28731], [22.64748, 114.28721], [22.6471, 114.28715], [22.64663, 114.28687], [22.6465, 114.28674], [22.64625, 114.28659], [22.64601, 114.2865], [22.64573, 114.28645], [22.64541, 114.28644], [22.64513, 114.28635], [22.64498, 114.28637], [22.64495, 114.28631], [22.64491, 114.28622], [22.64466, 114.28624], [22.64455, 114.28629], [22.64437, 114.28622], [22.64418, 114.28611], [22.64405, 114.28597], [22.6439, 114.28583], [22.6437, 114.28578], [22.6436, 114.28567], [22.64348, 114.28562], [22.64343, 114.28554], [22.6432, 114.28539], [22.64305, 114.28536], [22.64284, 114.2851], [22.64263, 114.28486], [22.64245, 114.28477], [22.64233, 114.28451], [22.6423, 114.28439], [22.64185, 114.28419], [22.64156, 114.28411], [22.64146, 114.28397], [22.64119, 114.28394], [22.64101, 114.28383], [22.64095, 114.28374], [22.64097, 114.28363], [22.64109, 114.28365], [22.64118, 114.2836], [22.64125, 114.28351], [22.6414, 114.28341], [22.64149, 114.28338], [22.64163, 114.28312], [22.64176, 114.28297], [22.64182, 114.28285], [22.64184, 114.28278], [22.64184, 114.28277], [22.64185, 114.28277], [22.64185, 114.28275], [22.64184, 114.28271], [22.6418, 114.28265], [22.64162, 114.28254], [22.64145, 114.28239], [22.64138, 114.28234], [22.64123, 114.2822], [22.64106, 114.28166], [22.64101, 114.28156], [22.64091, 114.2814], [22.64069, 114.28153], [22.64067, 114.28154], [22.64051, 114.28148], [22.64021, 114.28092], [22.6402, 114.2809]]}, {"id": "B", "name": "招呼站 → 茶溪谷 → 庚子首义雕塑园", "pts": [[22.6402, 114.2809], [22.64005, 114.28095], [22.63994, 114.281], [22.63976, 114.28105], [22.63971, 114.28107], [22.63961, 114.28111], [22.63953, 114.28114], [22.63929, 114.28126], [22.63886, 114.28145], [22.63846, 114.28167], [22.63826, 114.28175], [22.63816, 114.28173], [22.63803, 114.2817], [22.63783, 114.28157], [22.63773, 114.28145], [22.63762, 114.28109], [22.63752, 114.28066], [22.63743, 114.28044], [22.63725, 114.28011], [22.6371, 114.27997], [22.6369, 114.27986], [22.63671, 114.27984], [22.63653, 114.27991], [22.63637, 114.27999], [22.63621, 114.28006], [22.63606, 114.28011], [22.63583, 114.28018], [22.63571, 114.28023], [22.63559, 114.28028], [22.63553, 114.28034], [22.63548, 114.28039], [22.63534, 114.28053], [22.63523, 114.28063], [22.6351, 114.28068], [22.635, 114.28065], [22.6349, 114.28058], [22.63482, 114.28046], [22.63479, 114.28033], [22.63476, 114.2801], [22.63473, 114.2799], [22.63467, 114.27978], [22.63459, 114.2797], [22.6345, 114.27966], [22.63421, 114.27966], [22.634, 114.27969], [22.63373, 114.27972], [22.63363, 114.27973], [22.63353, 114.2797], [22.63345, 114.27965], [22.63337, 114.27956], [22.63327, 114.2794], [22.6332, 114.27928], [22.63309, 114.27919], [22.63293, 114.27914], [22.63251, 114.27891], [22.63224, 114.27874], [22.63215, 114.27849], [22.63225, 114.27829], [22.63232, 114.27812], [22.63234, 114.27805], [22.63236, 114.27797], [22.63237, 114.27789], [22.63237, 114.27781], [22.63237, 114.27772], [22.63238, 114.27697], [22.63239, 114.27687], [22.63239, 114.27678], [22.63241, 114.27668], [22.63243, 114.2766], [22.63246, 114.27653], [22.63249, 114.27646], [22.6328, 114.27602], [22.63299, 114.27565], [22.63311, 114.2754], [22.6332, 114.27517], [22.63361, 114.27408], [22.63374, 114.27377], [22.63379, 114.27369], [22.63401, 114.27336], [22.63413, 114.27317], [22.63432, 114.27285], [22.63442, 114.27265], [22.63446, 114.27256], [22.63448, 114.27246], [22.63449, 114.27238], [22.63449, 114.2723], [22.63447, 114.27223], [22.63445, 114.27217], [22.63439, 114.272], [22.63436, 114.27195], [22.63432, 114.27191], [22.63427, 114.27187], [22.63422, 114.27185], [22.63378, 114.2717], [22.63341, 114.27159], [22.63307, 114.27148], [22.63229, 114.27121], [22.63218, 114.27117], [22.63176, 114.27103], [22.63103, 114.27071]]}, {"id": "C", "name": "雕塑园 → 梅沙尖", "pts": [[22.63103, 114.27071], [22.63176, 114.27103], [22.63163, 114.27126], [22.6315, 114.27141], [22.63149, 114.27153], [22.63141, 114.27171], [22.63135, 114.27186], [22.63136, 114.27196], [22.63127, 114.27205], [22.63119, 114.27211], [22.63107, 114.27212], [22.63102, 114.27223], [22.63095, 114.27222], [22.6309, 114.27219], [22.63087, 114.27208], [22.63081, 114.27201], [22.63066, 114.27214], [22.63053, 114.27234], [22.63052, 114.27242], [22.63042, 114.27253], [22.62994, 114.27279], [22.62983, 114.27282], [22.62963, 114.27282], [22.62952, 114.27276], [22.62949, 114.27266], [22.62945, 114.27263], [22.6293, 114.27268], [22.62922, 114.27265], [22.62916, 114.27254], [22.62915, 114.2724], [22.62905, 114.27233], [22.62863, 114.27232], [22.62842, 114.2724], [22.62816, 114.27253], [22.62735, 114.27239], [22.62721, 114.27233], [22.62705, 114.27219], [22.62695, 114.27205], [22.62673, 114.27194], [22.62655, 114.27178], [22.62628, 114.27169], [22.62603, 114.27162], [22.62541, 114.27166], [22.6252, 114.27157], [22.62495, 114.27151], [22.62486, 114.27146], [22.62458, 114.27122], [22.62445, 114.27116], [22.62436, 114.27108], [22.62426, 114.271], [22.62411, 114.27094], [22.62398, 114.27085], [22.62385, 114.27069], [22.6237, 114.27058], [22.62356, 114.27054], [22.62219, 114.27105], [22.62205, 114.27104], [22.62191, 114.27087], [22.62139, 114.27085], [22.62083, 114.27068], [22.62057, 114.27065], [22.62038, 114.27053], [22.62013, 114.27055], [22.62005, 114.27055], [22.62002, 114.27046], [22.62007, 114.27025], [22.62002, 114.27021], [22.61989, 114.27026], [22.61957, 114.27009], [22.61942, 114.2699], [22.61929, 114.26969], [22.61921, 114.26946], [22.61908, 114.26919], [22.61898, 114.26886], [22.61883, 114.26859], [22.61858, 114.2683], [22.61831, 114.26813], [22.61805, 114.26813], [22.61804, 114.26831], [22.61805, 114.26857], [22.61804, 114.26863], [22.61811, 114.26858], [22.61811, 114.26861], [22.61815, 114.26861], [22.61812, 114.26874], [22.61815, 114.26876], [22.61818, 114.26874], [22.61823, 114.26895], [22.61821, 114.26907], [22.61809, 114.26917], [22.61806, 114.26921], [22.61806, 114.26932], [22.61808, 114.26931], [22.6181, 114.26928], [22.61814, 114.26925], [22.61815, 114.26929], [22.61814, 114.2694], [22.61813, 114.26949], [22.61811, 114.26951], [22.61807, 114.26956], [22.61804, 114.26963], [22.61801, 114.2697]]}, {"id": "D", "name": "梅沙尖 → 云海公园", "pts": [[22.61801, 114.2697], [22.61796, 114.26979], [22.61791, 114.26988], [22.61786, 114.26996], [22.61782, 114.27003], [22.61778, 114.27008], [22.61772, 114.27015], [22.61765, 114.27023], [22.6176, 114.27028], [22.61757, 114.27031], [22.61758, 114.27034], [22.61757, 114.27035], [22.61753, 114.27033], [22.61754, 114.27039], [22.61752, 114.27039], [22.6175, 114.27039], [22.61746, 114.27036], [22.61745, 114.2704], [22.61746, 114.27048], [22.61747, 114.27052], [22.61744, 114.27055], [22.61731, 114.27057], [22.61722, 114.27067], [22.6172, 114.27075], [22.61718, 114.27092], [22.61717, 114.27108], [22.61716, 114.27124], [22.61717, 114.27139], [22.61713, 114.27153], [22.61707, 114.27164], [22.61696, 114.27173], [22.61689, 114.27177], [22.61679, 114.27183], [22.61672, 114.27188], [22.61669, 114.2719], [22.6167, 114.27193], [22.6167, 114.27195], [22.61669, 114.27197], [22.61661, 114.27201], [22.61648, 114.27209], [22.61643, 114.27211], [22.6164, 114.27214], [22.61622, 114.27219], [22.61593, 114.27227], [22.61587, 114.27234], [22.61582, 114.27239], [22.61575, 114.27242], [22.61568, 114.27249], [22.61563, 114.27257], [22.61553, 114.27282], [22.6154, 114.27302], [22.61527, 114.27311], [22.61516, 114.27317], [22.61499, 114.27325], [22.61468, 114.27339], [22.61441, 114.27327], [22.61428, 114.2732], [22.61417, 114.27315], [22.61408, 114.27304], [22.61386, 114.27297], [22.61378, 114.27309], [22.61364, 114.27325], [22.61348, 114.27339], [22.61338, 114.27344], [22.61329, 114.27347], [22.61307, 114.27345], [22.61263, 114.27318], [22.61256, 114.27317], [22.61242, 114.27318], [22.61226, 114.27318], [22.61216, 114.27314], [22.61207, 114.27315], [22.61191, 114.27309], [22.61184, 114.27309], [22.61179, 114.27308], [22.61171, 114.2731], [22.61159, 114.27317], [22.61156, 114.27315], [22.61153, 114.27311], [22.61143, 114.27309], [22.61136, 114.27308], [22.61134, 114.27304], [22.61134, 114.27296], [22.61132, 114.27292], [22.61136, 114.27287], [22.61138, 114.27279], [22.61136, 114.27278], [22.61135, 114.27279], [22.61133, 114.2728], [22.6113, 114.27284], [22.61124, 114.27287], [22.61123, 114.27282], [22.6112, 114.2728], [22.61117, 114.27282], [22.61116, 114.27284], [22.61114, 114.27283], [22.61113, 114.27281], [22.6111, 114.27278], [22.61105, 114.27277], [22.61102, 114.27278], [22.61098, 114.2728], [22.61095, 114.2728], [22.61094, 114.27277], [22.61094, 114.27271], [22.61093, 114.2727], [22.61089, 114.27272], [22.61081, 114.27273], [22.6108, 114.27279], [22.61079, 114.27282], [22.61038, 114.27267], [22.60976, 114.27216], [22.60949, 114.2719], [22.60927, 114.27174], [22.60908, 114.2716], [22.60889, 114.27144], [22.60877, 114.2713], [22.60853, 114.27113], [22.60832, 114.27099], [22.60826, 114.27098], [22.60796, 114.27107], [22.60786, 114.27112], [22.60774, 114.2712], [22.60764, 114.27123], [22.60757, 114.27127], [22.6074, 114.27129], [22.60731, 114.27128], [22.60722, 114.27129], [22.60711, 114.27134], [22.60696, 114.27146], [22.60691, 114.27152], [22.60689, 114.27163], [22.60686, 114.2717], [22.60681, 114.27175], [22.60673, 114.27186], [22.60666, 114.27192], [22.6066, 114.27197], [22.60657, 114.27206], [22.60657, 114.27213], [22.60656, 114.2722], [22.60653, 114.27223], [22.60646, 114.27226], [22.60643, 114.27237], [22.60633, 114.27255], [22.60622, 114.27273], [22.60615, 114.2729], [22.60609, 114.27295], [22.60602, 114.27301], [22.60596, 114.27302], [22.60585, 114.2731], [22.60574, 114.27317], [22.60565, 114.27324], [22.60561, 114.2733], [22.60556, 114.27329], [22.6054, 114.27322], [22.60504, 114.27299], [22.60472, 114.2729], [22.60462, 114.27292], [22.6045, 114.27289], [22.60448, 114.27271], [22.60447, 114.2726], [22.60446, 114.27249], [22.60446, 114.27235], [22.60442, 114.27228], [22.60427, 114.27225], [22.60419, 114.27219], [22.60412, 114.27218], [22.60401, 114.27219], [22.6039, 114.27216], [22.6038, 114.27211], [22.60374, 114.27207], [22.60369, 114.27204], [22.60363, 114.27199], [22.60348, 114.27192], [22.60332, 114.2718], [22.60314, 114.27173], [22.60295, 114.27166], [22.60284, 114.27162], [22.60273, 114.27161], [22.6026, 114.27167], [22.6025, 114.2717], [22.60237, 114.27167], [22.6022, 114.27155], [22.60206, 114.2715], [22.60196, 114.2714], [22.60195, 114.2713], [22.60192, 114.27114], [22.60181, 114.27099], [22.60168, 114.27082], [22.60153, 114.27072], [22.60146, 114.2707], [22.60143, 114.27071], [22.60137, 114.2707], [22.60132, 114.2707], [22.60128, 114.27008], [22.60121, 114.27008], [22.60114, 114.27005], [22.60107, 114.26998], [22.60101, 114.26989], [22.6007, 114.26943], [22.60065, 114.26934], [22.60062, 114.26925], [22.60061, 114.26915], [22.60062, 114.26882], [22.60062, 114.26871], [22.60059, 114.26858], [22.60057, 114.26845], [22.60055, 114.26834], [22.60056, 114.26825], [22.60057, 114.26817], [22.60058, 114.2681], [22.60059, 114.26802]]}], "bus": [[22.6402, 114.2809], [22.64005, 114.28095], [22.63994, 114.281], [22.63976, 114.28105], [22.63971, 114.28107], [22.63961, 114.28111], [22.63953, 114.28114], [22.63929, 114.28126], [22.63886, 114.28145], [22.63846, 114.28167], [22.63826, 114.28175], [22.63816, 114.28173], [22.63803, 114.2817], [22.63783, 114.28157], [22.63773, 114.28145], [22.63762, 114.28109], [22.63752, 114.28066], [22.63743, 114.28044], [22.63725, 114.28011], [22.6371, 114.27997], [22.6369, 114.27986], [22.63671, 114.27984], [22.63653, 114.27991], [22.63637, 114.27999], [22.63621, 114.28006], [22.63606, 114.28011], [22.63583, 114.28018], [22.63571, 114.28023], [22.63559, 114.28028], [22.63553, 114.28034], [22.63548, 114.28039], [22.63534, 114.28053], [22.63523, 114.28063], [22.6351, 114.28068], [22.635, 114.28065], [22.6349, 114.28058], [22.63482, 114.28046], [22.63479, 114.28033], [22.63476, 114.2801], [22.63473, 114.2799], [22.63467, 114.27978], [22.63459, 114.2797], [22.6345, 114.27966], [22.63421, 114.27966], [22.634, 114.27969], [22.63373, 114.27972], [22.63363, 114.27973], [22.63353, 114.2797], [22.63345, 114.27965], [22.63337, 114.27956], [22.63327, 114.2794], [22.6332, 114.27928], [22.63309, 114.27919], [22.63293, 114.27914], [22.63251, 114.27891], [22.63224, 114.27874], [22.63215, 114.27849], [22.63225, 114.27829], [22.63232, 114.27812], [22.63234, 114.27805], [22.63236, 114.27797], [22.63237, 114.27789], [22.63237, 114.27781], [22.63237, 114.27772], [22.63238, 114.27697], [22.63239, 114.27687], [22.63239, 114.27678], [22.63241, 114.27668], [22.63243, 114.2766], [22.63246, 114.27653], [22.63249, 114.27646], [22.6328, 114.27602], [22.63299, 114.27565], [22.63311, 114.2754], [22.6332, 114.27517], [22.63361, 114.27408], [22.63374, 114.27377], [22.63379, 114.27369], [22.63401, 114.27336], [22.63413, 114.27317], [22.63432, 114.27285], [22.63442, 114.27265], [22.63446, 114.27256], [22.63448, 114.27246], [22.63449, 114.27238], [22.63449, 114.2723], [22.63447, 114.27223], [22.63445, 114.27217], [22.63439, 114.272], [22.63436, 114.27195], [22.63432, 114.27191], [22.63427, 114.27187], [22.63422, 114.27185], [22.63378, 114.2717], [22.63341, 114.27159], [22.63307, 114.27148], [22.63229, 114.27121], [22.63218, 114.27117], [22.63176, 114.27103], [22.63103, 114.27071], [22.63073, 114.2706], [22.63047, 114.27046], [22.63007, 114.27024], [22.62956, 114.26999], [22.62932, 114.26991], [22.62898, 114.26975], [22.62868, 114.26961], [22.62841, 114.26949], [22.62791, 114.26925], [22.62772, 114.26915], [22.62756, 114.26899], [22.62738, 114.26875], [22.62711, 114.26857], [22.62676, 114.2685], [22.62649, 114.26848], [22.62625, 114.26842], [22.62569, 114.26815], [22.62522, 114.26785], [22.62484, 114.26761], [22.62464, 114.26751], [22.62453, 114.26743], [22.62448, 114.26739], [22.62443, 114.26733], [22.62441, 114.26729], [22.62439, 114.26724], [22.62437, 114.26719], [22.62437, 114.26713], [22.62437, 114.26706], [22.62438, 114.26702], [22.62439, 114.26698], [22.62442, 114.26693], [22.62446, 114.26689], [22.62452, 114.26685], [22.62457, 114.26682], [22.62463, 114.26681], [22.6247, 114.2668], [22.62477, 114.26682], [22.62498, 114.26687], [22.62511, 114.26688], [22.62519, 114.26685], [22.62527, 114.2668], [22.62543, 114.26671], [22.62551, 114.26666], [22.6256, 114.26663], [22.62567, 114.26663], [22.62573, 114.26664], [22.62579, 114.26668], [22.6259, 114.26675], [22.62605, 114.26683], [22.62616, 114.26689], [22.62627, 114.26693], [22.62636, 114.26694], [22.62644, 114.26694], [22.62654, 114.26694], [22.62663, 114.26694], [22.62677, 114.2669], [22.62716, 114.26672], [22.62736, 114.26663], [22.62755, 114.26654], [22.62788, 114.26643], [22.628, 114.26641], [22.62811, 114.26641], [22.62833, 114.26643], [22.62844, 114.26644], [22.62858, 114.26639], [22.62882, 114.26625], [22.62897, 114.26613], [22.62907, 114.26609], [22.62911, 114.26608], [22.6292, 114.26607], [22.62927, 114.26609], [22.62933, 114.26614], [22.62938, 114.26619], [22.62943, 114.26624], [22.62949, 114.26631], [22.62973, 114.26657], [22.62996, 114.26676], [22.63019, 114.26694], [22.63028, 114.26702], [22.63035, 114.2671], [22.63046, 114.26727], [22.63061, 114.26756], [22.63067, 114.26766], [22.63071, 114.26771], [22.63075, 114.26774], [22.6308, 114.26777], [22.63086, 114.2678], [22.63091, 114.26781], [22.63097, 114.26781], [22.63105, 114.26782], [22.63113, 114.2678], [22.6312, 114.26777], [22.63125, 114.26773], [22.6313, 114.26769], [22.63135, 114.26763], [22.63138, 114.26758], [22.63141, 114.26752], [22.63144, 114.26737], [22.63147, 114.26717], [22.63152, 114.26695], [22.63157, 114.26682], [22.63161, 114.26673], [22.63167, 114.2666], [22.63171, 114.2665], [22.63172, 114.26642], [22.63174, 114.2663], [22.63174, 114.26623], [22.63173, 114.26616], [22.6317, 114.26611], [22.63166, 114.26607], [22.63162, 114.26605], [22.63155, 114.26603], [22.63139, 114.26592], [22.63125, 114.26582], [22.63114, 114.26571], [22.63092, 114.26549], [22.63085, 114.26542], [22.63077, 114.26538], [22.63069, 114.26536], [22.63042, 114.26538], [22.63034, 114.26538], [22.63027, 114.26537], [22.63008, 114.26528], [22.62941, 114.26478], [22.62838, 114.26389], [22.62802, 114.26351], [22.62771, 114.26311], [22.62719, 114.26267], [22.62692, 114.26247], [22.6266, 114.26242], [22.62639, 114.26243], [22.62571, 114.26246], [22.62558, 114.26247], [22.62542, 114.26248], [22.62502, 114.26257], [22.62494, 114.26257], [22.62487, 114.26257], [22.62479, 114.26255], [22.62471, 114.26251], [22.62465, 114.26246], [22.62459, 114.26239], [22.62455, 114.26232], [22.62433, 114.26198], [22.62389, 114.26229], [22.6238, 114.26235], [22.62322, 114.26278], [22.62318, 114.2628], [22.62297, 114.26295], [22.62289, 114.263], [22.6228, 114.26304], [22.62273, 114.26305], [22.62266, 114.26305], [22.62257, 114.26304], [22.6225, 114.26302], [22.62234, 114.26295], [22.62228, 114.26294], [22.6222, 114.26293], [22.62212, 114.26293], [22.62203, 114.26296], [22.62196, 114.26299], [22.62189, 114.26304], [22.62159, 114.26334], [22.62137, 114.26356], [22.62131, 114.26361], [22.62125, 114.26364], [22.62119, 114.26364], [22.62112, 114.26364], [22.62107, 114.26361], [22.62072, 114.26331], [22.62066, 114.26327], [22.62059, 114.26324], [22.62053, 114.26322], [22.62046, 114.26323], [22.62038, 114.26325], [22.61956, 114.26361], [22.6195, 114.26363], [22.61941, 114.26365], [22.61934, 114.26365], [22.61927, 114.26364], [22.6192, 114.26361], [22.61906, 114.26351], [22.619, 114.26347], [22.61894, 114.26346], [22.61887, 114.26346], [22.6188, 114.26347], [22.61874, 114.26351], [22.61862, 114.26366], [22.61855, 114.26371], [22.61849, 114.26374], [22.61842, 114.26376], [22.61835, 114.26375], [22.61829, 114.26374], [22.61823, 114.2637], [22.61815, 114.26357], [22.61791, 114.26357], [22.61785, 114.26358], [22.6178, 114.2636], [22.61775, 114.26365], [22.61771, 114.26371], [22.61769, 114.26379], [22.61766, 114.26385], [22.61762, 114.2639], [22.61757, 114.26392], [22.61752, 114.26393], [22.61747, 114.26393], [22.61742, 114.26392], [22.61738, 114.26389], [22.61735, 114.26385], [22.61734, 114.2638], [22.61734, 114.26374], [22.61736, 114.26368], [22.61747, 114.26343], [22.61748, 114.26337], [22.61749, 114.2633], [22.61748, 114.26324], [22.61747, 114.26317], [22.61744, 114.2631], [22.6174, 114.26303], [22.61736, 114.26297], [22.61705, 114.26265], [22.61701, 114.26262], [22.617, 114.26261], [22.61696, 114.26259], [22.61691, 114.26258], [22.61685, 114.26258], [22.6168, 114.26259], [22.61676, 114.26262], [22.61672, 114.26266], [22.61671, 114.26272], [22.6167, 114.26278], [22.61671, 114.26284], [22.61674, 114.26289], [22.61681, 114.263], [22.61684, 114.26306], [22.61684, 114.26312], [22.61683, 114.26318], [22.6168, 114.26323], [22.61676, 114.26327], [22.6167, 114.2633], [22.61664, 114.2633], [22.61659, 114.26329], [22.61653, 114.26327], [22.6163, 114.26309], [22.6162, 114.26303], [22.61607, 114.26298], [22.61594, 114.26293], [22.61529, 114.26276], [22.6152, 114.26274], [22.61513, 114.26274], [22.61506, 114.26275], [22.615, 114.26277], [22.61494, 114.26281], [22.61489, 114.26286], [22.61486, 114.26294], [22.61477, 114.26316], [22.61473, 114.26323], [22.61467, 114.26329], [22.61461, 114.26334], [22.61454, 114.26336], [22.61445, 114.26338], [22.61437, 114.2634], [22.61427, 114.26342], [22.61416, 114.26347], [22.61405, 114.26351], [22.61394, 114.26354], [22.61383, 114.26355], [22.61369, 114.26357], [22.61354, 114.26359], [22.61342, 114.26363], [22.61318, 114.26372], [22.6131, 114.26374], [22.61301, 114.26376], [22.61294, 114.26376], [22.61265, 114.26372], [22.61256, 114.26372], [22.61248, 114.26372], [22.6124, 114.26375], [22.61233, 114.2638], [22.61228, 114.26386], [22.61221, 114.26397], [22.61212, 114.26412], [22.61204, 114.26426], [22.61179, 114.26464], [22.61172, 114.26477], [22.61166, 114.26493], [22.61161, 114.26509], [22.61155, 114.26523], [22.61151, 114.26532], [22.61151, 114.26533], [22.61146, 114.26541], [22.61139, 114.26544], [22.61131, 114.26545], [22.61123, 114.26544], [22.61097, 114.26535], [22.61089, 114.26534], [22.61081, 114.26534], [22.61072, 114.26537], [22.61026, 114.26551], [22.61019, 114.26553], [22.61011, 114.26554], [22.61003, 114.26553], [22.60997, 114.26549], [22.60991, 114.26545], [22.60987, 114.26538], [22.60985, 114.2653], [22.60984, 114.26522], [22.60985, 114.26483], [22.60984, 114.26472], [22.60981, 114.26461], [22.60978, 114.26452], [22.60973, 114.26443], [22.60893, 114.2632], [22.60885, 114.26309], [22.60878, 114.26302], [22.60846, 114.26273], [22.60838, 114.26271], [22.60832, 114.26271], [22.60825, 114.26272], [22.60821, 114.26275], [22.60813, 114.26281], [22.60801, 114.26323], [22.60799, 114.2633], [22.60798, 114.26339], [22.60799, 114.26346], [22.60802, 114.26353], [22.60806, 114.26359], [22.60811, 114.26363], [22.60842, 114.26379], [22.60847, 114.26383], [22.60852, 114.2639], [22.60856, 114.26399], [22.6089, 114.26492], [22.60892, 114.26501], [22.60893, 114.26509], [22.60893, 114.26517], [22.60891, 114.26524], [22.60886, 114.26533], [22.60879, 114.26543], [22.6086, 114.26568], [22.60852, 114.26576], [22.60843, 114.26584], [22.60836, 114.26591], [22.60804, 114.26617], [22.60799, 114.26621], [22.60793, 114.26623], [22.60787, 114.26625], [22.60781, 114.26626], [22.60769, 114.26627], [22.60763, 114.26628], [22.60757, 114.2663], [22.60752, 114.26633], [22.60725, 114.26648], [22.60717, 114.26653], [22.60709, 114.26656], [22.60702, 114.26658], [22.60694, 114.26659], [22.60686, 114.26659], [22.60645, 114.26654], [22.60637, 114.26654], [22.60631, 114.26654], [22.60625, 114.26655], [22.60619, 114.26657], [22.60613, 114.2666], [22.60606, 114.26665], [22.606, 114.26671], [22.60581, 114.26695], [22.60574, 114.26702], [22.60568, 114.26706], [22.60557, 114.26716], [22.60551, 114.26721], [22.60543, 114.26731], [22.60521, 114.26761], [22.60513, 114.26769], [22.60509, 114.26776], [22.60504, 114.26784], [22.60497, 114.26808], [22.60492, 114.26819], [22.60487, 114.26828], [22.60483, 114.26834], [22.60477, 114.26838], [22.60471, 114.2684], [22.60465, 114.26841], [22.60448, 114.2684], [22.60438, 114.2684], [22.6043, 114.26842], [22.60423, 114.26846], [22.60416, 114.26851], [22.60411, 114.26858], [22.60406, 114.26867], [22.60402, 114.26877], [22.60402, 114.26889], [22.60403, 114.26895], [22.60404, 114.26901], [22.6041, 114.26945], [22.60411, 114.26958], [22.6041, 114.26969], [22.60408, 114.26981], [22.60404, 114.26991], [22.60398, 114.26997], [22.6039, 114.27004], [22.60381, 114.2701], [22.60372, 114.27015], [22.60362, 114.27018], [22.60349, 114.27021], [22.60333, 114.27022], [22.60292, 114.27023], [22.60282, 114.27024], [22.60272, 114.27026], [22.60251, 114.27035], [22.60243, 114.27037], [22.60234, 114.27036], [22.60225, 114.27034], [22.60214, 114.27029], [22.60181, 114.2701], [22.60175, 114.27008], [22.60166, 114.27005], [22.60159, 114.27004], [22.60151, 114.27004], [22.60143, 114.27006], [22.60136, 114.27008], [22.60128, 114.27008], [22.60121, 114.27008], [22.60114, 114.27005], [22.60107, 114.26998], [22.60101, 114.26989], [22.6007, 114.26943], [22.60065, 114.26934], [22.60062, 114.26925], [22.60061, 114.26915], [22.60062, 114.26882], [22.60062, 114.26871], [22.60059, 114.26858], [22.60057, 114.26845], [22.60055, 114.26834], [22.60056, 114.26825], [22.60057, 114.26817], [22.60058, 114.2681], [22.60059, 114.26802]]};
+
+/* ================= WGS84 → GCJ-02 (高德瓦片) ================= */
+var GCJ_A = 6378245.0, GCJ_EE = 0.00669342162296594323;
+function outOfChina(lat, lon){ return !(lon > 72.004 && lon < 137.8347 && lat > 0.8293 && lat < 55.8271); }
+function tLat(x, y){
+  var r = -100 + 2*x + 3*y + 0.2*y*y + 0.1*x*y + 0.2*Math.sqrt(Math.abs(x));
+  r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI)) * 2/3;
+  r += (20*Math.sin(y*Math.PI) + 40*Math.sin(y/3*Math.PI)) * 2/3;
+  r += (160*Math.sin(y/12*Math.PI) + 320*Math.sin(y*Math.PI/30)) * 2/3;
+  return r;
+}
+function tLon(x, y){
+  var r = 300 + x + 2*y + 0.1*x*x + 0.1*x*y + 0.1*Math.sqrt(Math.abs(x));
+  r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI)) * 2/3;
+  r += (20*Math.sin(x*Math.PI) + 40*Math.sin(x/3*Math.PI)) * 2/3;
+  r += (150*Math.sin(x/12*Math.PI) + 300*Math.sin(x/30*Math.PI)) * 2/3;
+  return r;
+}
+function wgs2gcj(lat, lon){
+  if(outOfChina(lat, lon)) return [lat, lon];
+  var dLat = tLat(lon - 105.0, lat - 35.0), dLon = tLon(lon - 105.0, lat - 35.0);
+  var radLat = lat / 180.0 * Math.PI, magic = Math.sin(radLat);
+  magic = 1 - GCJ_EE * magic * magic;
+  var sqrtMagic = Math.sqrt(magic);
+  dLat = (dLat * 180.0) / ((GCJ_A * (1 - GCJ_EE)) / (magic * sqrtMagic) * Math.PI);
+  dLon = (dLon * 180.0) / (GCJ_A / sqrtMagic * Math.cos(radLat) * Math.PI);
+  return [lat + dLat, lon + dLon];
+}
+function toLL(lat, lon){ var g = wgs2gcj(lat, lon); return L.latLng(g[0], g[1]); }
+
+/* ================= ICONS ================= */
+var SVG_BUS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 16c0 .88.39 1.67 1 2.22V20a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h8v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10Zm3.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm9 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3ZM6 11V6h12v5H6Z"/></svg>';
+var SVG_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+var SVG_INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>';
+var SVG_BUSC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v11"/><path d="M4 17h16v2a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-2Z"/><path d="M6 9h12M6 13h12"/></svg>';
+var SVG_USERS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+var SVG_BAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
+var SVG_CLOUD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 0 0 .4-8.98A7 7 0 0 0 4.3 12.2 4 4 0 0 0 6 19.5h11.5Z"/></svg>';
+var SVG_DB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>';
+
+/* ================= PLACES ================= */
+var KIND = {
+  start:    {c:'#16a34a', glyph:'起', size:'size-l'},
+  end:      {c:'#0f766e', glyph:'终', size:'size-l'},
+  decision: {c:'#dc2626', glyph:'决', size:'size-l'},
+  evac:     {c:'#f97316', glyph:'撤', size:''},
+  summit:   {c:'#6d28d9', glyph:'顶', size:''},
+  bus:      {c:'#2563eb', svg:SVG_BUS, size:'size-s'},
+  trail:    {c:'#15803d', dot:true},
+  landmark: {c:'#64748b', dot:true, land:true}
+};
+
+var PLACES = [
+  {
+    id:'xibeimen', kind:'start', name:'马峦山郊野公园西北门', label:'西北门 · 起点', labelDir:'left', lat:22.66003, lon:114.28798,
+    tags:['trail','evac'], major:true,
+    kicker:'起点 · 集合点 09:00–09:25',
+    time:'09:30 准时出发 · 第①次报数',
+    badges:[['start','起点'],['evac','留此/换乘']],
+    lines:[
+      '6 组 × 10 人清点人数，正副队长向总领队汇报；收尾领队压阵。',
+      '自驾：周末 P1/P2 车位需提前在“i深圳”预约；门口有洗手间。',
+      '走不动的人：可留在此处等候，或打车到茶溪谷停车场（约 15 分钟）换乘云海专线 D 去云海公园。',
+      '路线：西北门 → 上手作步道 → 碧岭瀑布群步道 → 马峦山瀑布群 → 三洲田水库（招呼站）。'
+    ],
+    tip:'9:30 准时出发，不等车。'
+  },
+  {
+    id:'shangshouzuo', kind:'trail', name:'上手作步道', label:'上手作步道', lat:22.65855, lon:114.28866,
+    tags:['trail'], minor:true, kicker:'图1路标 · 步道起始段',
+    time:'约 09:35 经过', dimTime:true,
+    lines:['进入手作步道后开始缓上坡，队伍收拢、控制节奏。']
+  },
+  {
+    id:'biling', kind:'trail', name:'碧岭瀑布群步道', label:'碧岭瀑布群步道', lat:22.6524, lon:114.2895,
+    tags:['trail'], minor:true, kicker:'图1路标 · 溪谷段',
+    time:'约 09:50 经过', dimTime:true,
+    lines:['沿溪谷石阶前行，部分路段湿滑，注意防滑、单列通过。']
+  },
+  {
+    id:'maluanshan', kind:'trail', name:'马峦山瀑布群', label:'马峦山瀑布群', lat:22.6437, lon:114.2858,
+    tags:['trail'], minor:true, kicker:'图1路标 · 瀑布段',
+    time:'约 10:10 经过', dimTime:true,
+    lines:['瀑布段台阶较窄，不要停留拍照堵路；过瀑布后约 20 分钟到步道南端出口。']
+  },
+  {
+    id:'zhaohuzhan', kind:'evac', name:'三洲田水库（招呼站）', label:'招呼站 · 撤离点①', lat:22.6401968, lon:114.2809047,
+    tags:['evac','bus','trail'], major:true, subbus:true,
+    kicker:'撤离点 ① · D线招呼站 · 约 10:30',
+    time:'约 10:30 到达 · 关门 10:45 · 第②次报数',
+    badges:[['evac','撤离点①'],['bus','D线招呼站'],['trail','途经点']],
+    lines:[
+      '从瀑布群步道南端出口沿连接步道约 300m 即到（碧三路边）。',
+      '少走方案：在此坐云海专线 D 直达云海公园（往云海公园方向，7 站约 30 分钟，¥15），可当先遣队占座、看包、接应。',
+      '返回方案：原路返回西北门约 3.0km / 1h（多为下坡）。',
+      '继续全程：沿碧三路 → 盐三路步行约 1.5km 到茶溪谷停车场。'
+    ],
+    tip:'图2 里“末班车 15:25 到站”指上山方向末班经过本站的时间，不是返程末班；返程从云海公园最晚 18:00。'
+  },
+  {
+    id:'chaxigu', kind:'evac', name:'茶溪谷停车场', label:'茶溪谷停车场', lat:22.633145, lon:114.275382,
+    tags:['evac','bus','trail'], major:true, subbus:true,
+    kicker:'撤离点 ② · D线停靠站 · 约 10:55',
+    time:'约 10:55 经过',
+    badges:[['evac','撤离点②'],['bus','D线停靠站'],['trail','途经点']],
+    lines:[
+      'D 线站：往云海公园方向在此上车；不想登顶的可从这里直接坐车去云海公园。',
+      '从西北门打车过来的队友可在此汇合，一起上车（¥15/人）。',
+      '继续步行至雕塑园约 0.8km（约 15 分钟）。'
+    ]
+  },
+  {
+    id:'diaosuyuan', kind:'decision', name:'庚子首义雕塑园', label:'雕塑园 · 分流点', lat:22.630992, lon:114.270718,
+    tags:['evac','bus','trail'], major:true, subbus:true,
+    kicker:'撤离点 ③ · 最后分流决策点',
+    time:'11:15–11:50 午餐 · 11:50 强制分流 · 第③次报数',
+    badges:[['decision','分流决策点'],['evac','撤离点③'],['bus','D线停靠站'],['trail','途经点']],
+    lines:[
+      '有洗手间；午餐路餐 35 分钟，同时完成点名与分流。',
+      '① 全程队：11:50 出发登梅沙尖（约 2.2km，↑约 540m，1300 级台阶，约 1.5h）。',
+      '② 省力登顶队（3–8 人 + 1 名领队）：12:15–12:20 坐 D 线 3 站到“梅沙尖登山口”，登山约 40 分钟（更陡），13:20 左右在峰顶与大队会合。',
+      '③ 不登顶队：坐 D 线直达云海公园（约 30–35 分钟），休整后 15:05 在云海公园集合。'
+    ],
+    tip:'这里是最后一个公交岔口；12:30 半程关门，13:30 峰顶清场，14:00 仍未登顶者由收尾领队陪同下撤。'
+  },
+  {
+    id:'xiaosanzhou', kind:'bus', name:'小三洲', label:'小三洲', lat:22.631772, lon:114.266224,
+    tags:['bus'], minor:true, kicker:'D线停靠站',
+    time:'机动上下车点', dimTime:true,
+    lines:[
+      'D 线沿途站（雕塑园 → 小三洲 约 1.9km）。',
+      '可在此下车逛小三洲塘/水库，再等下一班车继续（每次上车 ¥15，约 30 分钟一班或坐满即走）。'
+    ]
+  },
+  {
+    id:'zuiyingting', kind:'bus', name:'醉樱亭', label:'醉樱亭', lat:22.624127, lon:114.262158,
+    tags:['bus'], minor:true, kicker:'D线停靠站',
+    time:'机动上下车点', dimTime:true,
+    lines:[
+      'D 线沿途站，紧邻小三洲塘南岸。',
+      '可上下车（¥15/次）；下车游览后再上车需重新购票。'
+    ]
+  },
+  {
+    id:'dengshankou', kind:'evac', name:'梅沙尖登山口', label:'登山口', labelDir:'left', lat:22.618065, lon:114.263652,
+    tags:['evac','bus'], major:true, subbus:true,
+    kicker:'省力登顶换乘点 · D线停靠站',
+    time:'约 12:25–12:30 到达（省力登顶队）',
+    badges:[['evac','省力登顶换乘'],['bus','D线停靠站']],
+    lines:[
+      '省力登顶路线：雕塑园坐 D 线 3 站（约 6–8 分钟）到此，从登山口登顶约 40 分钟，坡度更陡。',
+      '须由 1 名领队带 3–8 人前往；13:20 左右与大队在峰顶会合，再随队走云海公园方向下山。',
+      '不想登顶的：继续坐 D 线到云海公园即可。'
+    ],
+    tip:'不建议单独行动，务必带对讲机或保持手机畅通；山脊段无公交，登顶后按大队路线下撤。'
+  },
+  {
+    id:'meishajian', kind:'summit', name:'梅沙尖', label:'梅沙尖 757m', lat:22.618078, lon:114.269635,
+    tags:['trail'], major:true,
+    kicker:'峰顶 · 最高海拔 757m',
+    time:'13:25–13:45 峰顶休整 · 第④次报数',
+    badges:[['summit','峰顶 757m'],['trail','途经点']],
+    lines:[
+      '峰顶休整不超过 20 分钟；风大注意保暖。',
+      '13:30 峰顶开始清场；14:00 未登顶者不再上行，由收尾领队陪同下撤。',
+      '之后沿山脊步道下撤 → 云海公园（约 2.8km，↓约 550m，约 1h20m）。'
+    ],
+    tip:'山脊段（雕塑园 → 梅沙尖 → 云海公园）无公交岔口，严禁横切下公路。'
+  },
+  {
+    id:'honghuali', kind:'bus', name:'红花沥水库', label:'红花沥水库', lat:22.611537, lon:114.265336,
+    tags:['bus'], minor:true, kicker:'D线停靠站',
+    time:'仅公交停靠', dimTime:true,
+    lines:[
+      'D 线沿途站（梅沙尖登山口 → 红花沥水库 约 1.1km）。',
+      '注意：徒步下撤的山脊线在红花沥水库东侧山上经过，不经过该站，途中不能上车。'
+    ]
+  },
+  {
+    id:'yapodi', kind:'landmark', name:'亚婆地', label:'亚婆地（不经过）', lat:22.605086, lon:114.261394,
+    tags:[], minor:true, kicker:'周边地标 · 路线不经过',
+    time:'西侧约 1km', dimTime:true,
+    lines:['图1 中可见的地标，位于下撤山脊西侧约 1km；轨迹从其东侧山脊经过，不经过亚婆地。']
+  },
+  {
+    id:'yunhaigongyuan', kind:'end', name:'云海公园', label:'云海公园 · 终点', lat:22.6005616, lon:114.2680207,
+    tags:['evac','bus','trail'], major:true, subbus:true,
+    kicker:'终点 · 集合点 · 返程乘车点',
+    time:'15:05–15:30 集合点名 · 15:10–15:45 分批发车',
+    badges:[['end','终点'],['evac','返程撤离点'],['bus','D线停靠站'],['trail','途经点']],
+    lines:[
+      '15:05 齐人（第⑤次报数），迟到者电话联系；15:45 为最晚一批上车时间。',
+      '返程坐云海专线 D（往南约地铁站方向）：7 站到“三洲田水库（招呼站）”下车，¥15/人，约 30 分钟；分 2–3 批，每批 1 名领队。',
+      '第⑥次报数：上车点；第⑦次报数：招呼站下车后二次点名，包车约 16:00 在招呼站（碧三路）接走。',
+      '返程末班 18:00；想直接回市区可改乘 C 线到盐田路地铁站。'
+    ],
+    tip:'坐满即走或约 30 分钟一班；提前在“云海专线”小程序查班次，现场可用深圳通/乘车码 ¥15。'
+  }
+];
+
+/* ================= TIMELINE ================= */
+var PLAN = [
+  {time:'09:00–09:25', title:'西北门集合点名', meta:'第①次报数 · 6组×10人', desc:'正副队长清点；停车提前“i深圳”预约；有洗手间', marker:'xibeimen'},
+  {time:'09:30', title:'准时出发', desc:'热身 5 分钟，收尾领队压阵；走不动的人可留此或打车到茶溪谷换乘 D 线', marker:'xibeimen'},
+  {time:'09:30–10:30', title:'西北门 → 三洲田水库（招呼站）', meta:'≈3.0km · ↑约200m · 约1h', desc:'上手作步道 → 碧岭瀑布群步道 → 马峦山瀑布群 → 步道南口 → 招呼站', marker:'zhaohuzhan', gate:'关门 10:45'},
+  {time:'10:30–11:15', title:'招呼站 → 茶溪谷停车场 → 雕塑园', meta:'≈2.3km · 约45min', desc:'约10:55 经茶溪谷停车场（撤离点②）；沿碧三路 → 盐三路 → 大盐线', marker:'chaxigu'},
+  {time:'11:15–11:50', title:'雕塑园午餐 · 点名分流', meta:'第③次报数 · 有洗手间', desc:'三选一：①全程 ②D线3站到登山口省力登顶 ③D线直达云海公园', marker:'diaosuyuan', gate:'11:50 强制分流'},
+  {time:'11:50–13:25', title:'雕塑园 → 梅沙尖', meta:'≈2.2km · ↑约540m · 1300级台阶 · 约1.5h', desc:'全程队出发；出发后至云海公园前无公交岔口', marker:'meishajian', gate:'12:30 半程关门'},
+  {time:'13:25–13:45', title:'梅沙尖顶 757m', meta:'第④次报数 · 休整 ≤20min', desc:'拍照、补水、加衣；省力登顶队 13:20 左右汇合', marker:'meishajian', gate:'13:30 峰顶清场 · 14:00 未登顶下撤'},
+  {time:'13:45–15:05', title:'梅沙尖 → 云海公园', meta:'≈2.8km · ↓约550m · 约1h20m', desc:'沿山脊下撤；走不动者由收尾领队陪同慢行', marker:'yunhaigongyuan'},
+  {time:'15:05–15:30', title:'云海公园集合点名', meta:'第⑤次报数 · 齐人休整', desc:'清点人数、休整补水，按批次排队上车', marker:'yunhaigongyuan', gate:'15:45 最晚一批上车'},
+  {time:'15:10–15:45', title:'云海专线 D 返程（往南约地铁站方向）', meta:'7站 · ¥15 · 约30min', desc:'云海公园 → 招呼站；分2–3批，坐满即走/约30分钟一班，每批1名领队', marker:'yunhaigongyuan', gate:'返程末班 18:00'},
+  {time:'15:50–16:16', title:'招呼站下车 → 包车接走 / 步行回西北门', meta:'第⑥⑦次报数 · 二次点名', desc:'包车约16:00 到招呼站（碧三路）接走；或原路步行约3.0km/1h 回西北门（约17:15）', marker:'zhaohuzhan'}
+];
+
+var GATES = [
+  ['10:45','招呼站 · 关门'],
+  ['11:50','雕塑园 · 强制分流'],
+  ['12:30','半程 · 关门'],
+  ['13:30','峰顶 · 开始清场'],
+  ['14:00','未登顶 · 一律下撤'],
+  ['15:05','云海公园 · 齐人'],
+  ['15:45','最晚一批 · 上车'],
+  ['18:00','D线返程 · 末班']
+];
+
+/* ================= EVAC ================= */
+var EVAC = [
+  {no:'①', title:'西北门 · 出发前', time:'09:30 前', marker:'xibeimen', items:[
+    '不爬的人留在这里休息，或打车到茶溪谷停车场（约 15 分钟）换乘云海专线 D 直达云海公园（¥15）。'
+  ]},
+  {no:'②', title:'三洲田水库（招呼站）', time:'约 10:30 · 关门 10:45', marker:'zhaohuzhan', items:[
+    '<b>先遣队：</b>在此坐 D 线直达云海公园（7 站约 30 分钟，¥15），负责占座、看包、接应。',
+    '<b>退出返回：</b>原路回西北门约 3.0km / 1h。',
+    '<b>继续全程：</b>沿碧三路 → 盐三路步行约 1.5km 到茶溪谷停车场。'
+  ]},
+  {no:'③', title:'茶溪谷停车场', time:'约 10:55', marker:'chaxigu', items:[
+    'D 线站：不想继续走的直接上车去云海公园（¥15）。',
+    '从西北门打车过来的队友在此汇合上车。'
+  ]},
+  {no:'④', title:'庚子首义雕塑园 · 最后决策点', time:'11:15–11:50 · 11:50 强制分流', marker:'diaosuyuan', items:[
+    '<b>A 全程：</b>11:50 出发登梅沙尖，约 2.2km / ↑540m / 1300 级台阶，约 1.5h。',
+    '<b>B 省力登顶：</b>12:15–12:20 坐 D 线 3 站 → 梅沙尖登山口，登顶约 40 分钟（更陡），13:20 峰顶会合；需 1 名领队带 3–8 人。',
+    '<b>C 不登顶：</b>D 线直达云海公园（约 30–35 分钟），在终点等候、休整。',
+    '有洗手间；过了这里，直到云海公园都没有公交可撤。'
+  ]},
+  {no:'⑤', title:'梅沙尖登山口', time:'约 12:25（省力登顶队）', marker:'dengshankou', items:[
+    '雕塑园坐 D 线 3 站到此（¥15）；从登山口登顶约 40 分钟，坡度更陡。',
+    '不登顶的可继续坐 D 线到云海公园。'
+  ]},
+  {no:'·', title:'小三洲 / 醉樱亭 / 红花沥水库', time:'D线沿途站', marker:'xiaosanzhou', items:[
+    '小三洲、醉樱亭：可下车逛水库再坐下一班；每次上车 ¥15，约 30 分钟一班或坐满即走。',
+    '红花沥水库：徒步山脊不经过该站，只能坐车到达。'
+  ]},
+  {no:'!', alert:true, title:'山脊段：雕塑园 → 梅沙尖 → 云海公园', time:'全程无公交岔口', marker:null, items:[
+    '<b>走不动的：</b>由收尾领队陪同慢行、调整节奏，不要落单。',
+    '<b>严重不适 / 受伤：</b>立即拨打 120，报两步路共享坐标，原地等待救援。',
+    '<b>严禁</b>横切下公路抄近道。'
+  ]},
+  {no:'终', end:true, title:'云海公园 · 返程', time:'15:05 起', marker:'yunhaigongyuan', items:[
+    '乘云海专线 D（往南约地铁站方向）到招呼站下车：¥15，约 30 分钟，返程末班 18:00。',
+    '直接回市区：可改乘 C 线到盐田路地铁站。',
+    '包车约 16:00 到招呼站（碧三路）接，再回西北门拿车。'
+  ]}
+];
+
+/* ================= TIPS ================= */
+var TIPS_HTML =
+  '<div class="tip-card">' +
+    '<h4><span class="ico">' + SVG_BUSC + '</span>云海专线 D · 关键信息</h4>' +
+    '<ul>' +
+      '<li><b>线路：</b>南约地铁站 ↔ 云海公园，每日运行；上山 8:30–15:00，下山 10:30–18:00。</li>' +
+      '<li><b>班次：</b>坐满即走或约 30 分钟一班；上山末班 15:00 从南约地铁站发车。</li>' +
+      '<li><b>停靠：</b>南约地铁站 → 宝龙比亚迪 → 三洲田水库（招呼站）→ 茶溪谷停车场 → 庚子首义雕塑园 → 小三洲 → 醉樱亭 → 梅沙尖登山口 → 红花沥水库 → 云海公园。</li>' +
+      '<li><b>返程（我们只坐这段）：</b>云海公园 → 招呼站，7 站，约 30 分钟；下车即回西北门方向。</li>' +
+      '<li><b>去程也能用：</b>招呼站 / 茶溪谷 / 雕塑园上车 → 云海公园，¥15/次；雕塑园 → 梅沙尖登山口仅 3 站。</li>' +
+      '<li><b>注意：</b>图2 的“末班车 15:25 到站”是上山方向末班经过招呼站的时间，不是返程末班；返程末班 18:00。</li>' +
+    '</ul>' +
+    '<div class="fare"><div><b>¥15</b><span>一票制</span></div><div><b>¥7.5</b><span>60岁以上 / 6岁以下 / 残疾证</span></div><div><b>约30min</b><span>云海公园→招呼站</span></div></div>' +
+  '</div>' +
+  '<div class="tip-card">' +
+    '<h4><span class="ico">' + SVG_BUSC + '</span>购票与查询</h4>' +
+    '<ul>' +
+      '<li>提前在“云海专线”小程序查班次/购票；现场可用深圳通、乘车码或现金。</li>' +
+      '<li>60 人分 2–3 批上车，每批 1 名领队跟车；到招呼站下车后二次点名，等包车或步行回西北门。</li>' +
+    '</ul>' +
+  '</div>' +
+  '<div class="tip-card">' +
+    '<h4><span class="ico">' + SVG_USERS + '</span>包车与自驾</h4>' +
+    '<ul>' +
+      '<li>包车司机约 <b>16:00</b> 到招呼站（碧三路）接人；能否开上云海公园接人请提前与司机确认（节假日盘山路易管制）。</li>' +
+      '<li>60 人一车装不下，返程分 2–3 批。</li>' +
+      '<li>自驾：西北门 P1/P2 周末车位需提前在“i深圳”预约。</li>' +
+    '</ul>' +
+  '</div>' +
+  '<div class="tip-card">' +
+    '<h4><span class="ico">' + SVG_USERS + '</span>60 人组织</h4>' +
+    '<ul>' +
+      '<li>6 组 × 10 人，每组正副队长 + 收尾领队；对讲机 4–6 部。</li>' +
+      '<li>两步路加载离线轨迹（图1），开启位置共享；集合点用“两步路”发坐标。</li>' +
+      '<li><b>7 次报数：</b>西北门 → 招呼站 → 雕塑园 → 梅沙尖顶 → 云海公园 → 上车点 → 招呼站。</li>' +
+      '<li>周末/节假日梅沙尖可能单向通行管控，现场服从工作人员引导。</li>' +
+    '</ul>' +
+  '</div>' +
+  '<div class="tip-card">' +
+    '<h4><span class="ico">' + SVG_BAG + '</span>装备与补给</h4>' +
+    '<ul>' +
+      '<li>水 1.5–2L + 电解质、午餐路餐；沿途基本无补给。</li>' +
+      '<li>登山杖、护膝、防滑鞋、防风外套、小头灯、充电宝、急救包。</li>' +
+      '<li>洗手间：西北门、雕塑园；中途基本没有。</li>' +
+    '</ul>' +
+  '</div>' +
+  '<div class="tip-card warn">' +
+    '<h4><span class="ico">' + SVG_CLOUD + '</span>缩水 / 雨天版（放弃登顶）</h4>' +
+    '<p>西北门 → 招呼站 → 茶溪谷 → 雕塑园（约 5.3km，2–2.5h，11:45 午餐）→ <b>12:15 坐 D 线到云海公园</b>（¥15，约 35 分钟），休整后乘 D 线返程；全程不下雨也适用。</p>' +
+  '</div>' +
+  '<div class="tip-card src">' +
+    '<h4><span class="ico">' + SVG_DB + '</span>数据说明</h4>' +
+    '<ul>' +
+      '<li><b>图1 轨迹（两步路 · FRED CC）：</b>10.93km · 运动耗时 4:42:12 · 均速 2.3km/h · 最高海拔 757m · 累计爬升 795m。</li>' +
+      '<li>本页路线为按图1轨迹 + OpenStreetMap 步道/大盐线/云海专线D 复刻（分段合计约 10.3km），<b>非官方导航</b>，现场以实际路牌和轨迹为准。</li>' +
+      '<li>底图 © 高德地图（已由 WGS-84 转 GCJ-02 纠偏）；图2 高德步行显示西北门 ↔ 招呼站 2.4km / 60min，本图沿瀑布群步道复刻为约 3.0km（含步道绕行），请预留时间。</li>' +
+      '<li>班次、票价、管控以当天“云海专线”小程序及现场公告为准。</li>' +
+    '</ul>' +
+  '</div>';
+
+/* ================= MAP INIT ================= */
+var map = L.map('map', {
+  zoomControl:false, attributionControl:false,
+  zoomSnap:0.25, zoomDelta:0.5, wheelPxPerZoomLevel:120,
+  minZoom:11, maxZoom:18, preferCanvas:false
+});
+
+var ATTR = '&copy; 高德地图';
+var roadLayer = L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
+  subdomains:['1','2','3','4'], minZoom:11, maxZoom:18, attribution:ATTR
+});
+var satLayer = L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', {
+  subdomains:['1','2','3','4'], minZoom:11, maxZoom:18, attribution:ATTR
+});
+var satLabel = L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}', {
+  subdomains:['1','2','3','4'], minZoom:11, maxZoom:18
+});
+roadLayer.addTo(map);
+
+map.createPane('busPane');   map.getPane('busPane').style.zIndex = 390;
+map.createPane('casingPane');map.getPane('casingPane').style.zIndex = 401;
+map.createPane('linePane');  map.getPane('linePane').style.zIndex = 402;
+
+/* bounds */
+var allBounds = L.latLngBounds([]);
+function addToBounds(latlngs){ latlngs.forEach(function(ll){ allBounds.extend(ll); }); }
+
+/* ---- 云海专线D (招呼站 ⇄ 云海公园) ---- */
+var busLL = DATA.bus.map(function(p){ return toLL(p[0], p[1]); });
+addToBounds(busLL);
+var busCasing = L.polyline(busLL, {pane:'busPane', color:'#ffffff', weight:8, opacity:.88, lineCap:'round', lineJoin:'round', interactive:false}).addTo(map);
+var busLine = L.polyline(busLL, {pane:'busPane', color:'#2563eb', weight:4, opacity:.95, dashArray:'10 9', lineCap:'butt', lineJoin:'round'}).addTo(map);
+var BUS_POPUP =
+  '<div class="pop">' +
+    '<div class="pop-kicker k-bus">D线公交 · 招呼站 ⇄ 云海公园</div>' +
+    '<h3>云海专线 D</h3>' +
+    '<div class="pop-badges"><span class="bdg bdg-bus">7 站</span><span class="bdg bdg-bus">¥15 一票制</span><span class="bdg bdg-bus">约 30 分钟</span></div>' +
+    '<div class="pop-time">返程末班 18:00（云海公园发车）</div>' +
+    '<ul>' +
+      '<li><b>去程方向（招呼站 → 云海公园）：</b>招呼站 → 茶溪谷停车场 → 雕塑园 → 小三洲 → 醉樱亭 → 梅沙尖登山口 → 红花沥水库 → 云海公园。</li>' +
+      '<li><b>返程方向（云海公园 → 招呼站）：</b>红花沥水库 → 梅沙尖登山口 → 醉樱亭 → 小三洲 → 雕塑园 → 茶溪谷停车场 → 招呼站（7 站）。</li>' +
+      '<li>坐满即走或约 30 分钟一班；上山 8:30–15:00，下山 10:30–18:00。</li>' +
+    '</ul>' +
+    '<div class="pop-tip">图2 中“末班车 15:25 到站”是<b>上山方向</b>末班经过招呼站的时间，不是返程末班。</div>' +
+  '</div>';
+busLine.bindPopup(BUS_POPUP, {maxWidth:300, autoPanPaddingTopLeft:L.point(16, 130), autoPanPaddingBottomRight:L.point(60, 150), offset:[0, 0]});
+
+/* ---- 徒步路线（4 段） ---- */
+var SECTION_STYLE = {
+  A:{color:'#16a34a', name:'前段 · 西北门→招呼站'},
+  B:{color:'#16a34a', name:'前段 · 招呼站→雕塑园'},
+  C:{color:'#ea580c', name:'登顶 · 雕塑园→梅沙尖'},
+  D:{color:'#7c3aed', name:'下撤 · 梅沙尖→云海公园'}
+};
+var hikeLL = [];
+DATA.sections.forEach(function(sec){
+  var st = SECTION_STYLE[sec.id] || {color:'#16a34a'};
+  var ll = sec.pts.map(function(p){ return toLL(p[0], p[1]); });
+  hikeLL = hikeLL.concat(ll);
+  addToBounds(ll);
+  L.polyline(ll, {pane:'casingPane', color:'#ffffff', weight:8.5, opacity:.92, lineCap:'round', lineJoin:'round', interactive:false}).addTo(map);
+  L.polyline(ll, {pane:'linePane', color:st.color, weight:4.6, opacity:.96, lineCap:'round', lineJoin:'round'}).addTo(map);
+});
+
+/* ---- Markers ---- */
+var placeLayer = L.layerGroup().addTo(map);
+var markersById = {};
+var placesById = {};
+var lineOffset = [16, -25];
+
+function pinIcon(p){
+  var k = KIND[p.kind] || KIND.trail;
+  if(k.dot){
+    return L.divIcon({
+      className:'',
+      html:'<div class="marker dot-wrap"><div class="dot' + (k.land ? ' land' : '') + '" style="--c:' + k.c + '"></div></div>',
+      iconSize:[16,16], iconAnchor:[8,8], popupAnchor:[0,-10]
+    });
+  }
+  var glyph = k.svg ? k.svg : (k.glyph || '');
+  var pulse = (p.kind === 'decision') ? ' pulse' : '';
+  var sub = (p.subbus && p.kind !== 'bus') ? '<span class="subbus">' + SVG_BUS + '</span>' : '';
+  return L.divIcon({
+    className:'',
+    html:'<div class="marker ' + (k.size || '') + pulse + '"><div class="pin" style="--c:' + k.c + '"><i class="g">' + glyph + '</i></div>' + sub + '</div>',
+    iconSize:[38,40], iconAnchor:[19,38], popupAnchor:[0,-35]
+  });
+}
+
+function badgeHtml(b){
+  return '<span class="bdg bdg-' + b[0] + '">' + b[1] + '</span>';
+}
+function popupHtml(p){
+  var h = '<div class="pop">';
+  h += '<div class="pop-kicker k-' + p.kind + '">' + p.kicker + '</div>';
+  h += '<h3>' + p.name + '</h3>';
+  if(p.badges && p.badges.length){
+    h += '<div class="pop-badges">' + p.badges.map(badgeHtml).join('') + '</div>';
+  }
+  if(p.time){
+    h += '<div class="pop-time' + (p.dimTime ? ' dim' : '') + '">' + p.time + '</div>';
+  }
+  if(p.lines && p.lines.length){
+    h += '<ul>' + p.lines.map(function(l){ return '<li>' + l + '</li>'; }).join('') + '</ul>';
+  }
+  if(p.tip){ h += '<div class="pop-tip">' + p.tip + '</div>'; }
+  h += '</div>';
+  return h;
+}
+
+function labelTooltip(p){
+  var k = KIND[p.kind] || KIND.trail;
+  var cls = 'lbl ' + (p.major ? ('lbl-strong lbl-' + p.kind) : 'lbl-minor');
+  var dir = p.labelDir || 'right';
+  var ox = k.dot ? 11 : 16;
+  var off = dir === 'left' ? [-ox, k.dot ? -8 : -25] : [ox, k.dot ? -8 : -25];
+  return {permanent:true, direction:dir, offset:off, className:cls, interactive:false, opacity:1, content:(p.label || p.name)};
+}
+
+var allMarkerLL = [];
+PLACES.forEach(function(p){
+  placesById[p.id] = p;
+  var ll = toLL(p.lat, p.lon);
+  p.ll = ll;
+  allMarkerLL.push(ll);
+  var k = KIND[p.kind] || KIND.trail;
+  var m = L.marker(ll, {
+    icon: pinIcon(p),
+    riseOnHover: true,
+    zIndexOffset: p.major ? 1000 : (k.dot ? 0 : 500),
+    keyboard: true,
+    title: p.name
+  });
+  m.bindPopup(popupHtml(p), {maxWidth:300, autoPanPaddingTopLeft:L.point(16, 130), autoPanPaddingBottomRight:L.point(60, 150), offset:L.point(0, 0)});
+  m.bindTooltip((p.label || p.name), labelTooltip(p));
+  markersById[p.id] = m;
+  m.addTo(placeLayer);
+});
+
+/* ================= FILTER CHIPS ================= */
+var FILTERS = [
+  {id:'all', label:'全部', color:''},
+  {id:'evac', label:'撤离 · 分流', color:'#f97316'},
+  {id:'bus', label:'D线公交', color:'#2563eb'},
+  {id:'trail', label:'徒步节点', color:'#16a34a'}
+];
+var activeFilter = 'all';
+var chipsEl = document.getElementById('chips');
+function renderChips(){
+  chipsEl.innerHTML = FILTERS.map(function(f){
+    var count = f.id === 'all' ? PLACES.length : PLACES.filter(function(p){ return p.tags.indexOf(f.id) >= 0; }).length;
+    var dot = f.color ? '<span class="dot" style="background:' + f.color + '"></span>' : '';
+    return '<button class="chip' + (activeFilter === f.id ? ' active' : '') + '" data-filter="' + f.id + '" type="button">' + dot + f.label + '<i>' + count + '</i></button>';
+  }).join('');
+}
+function setFilter(id){
+  if(activeFilter === id) return;
+  activeFilter = id;
+  renderChips();
+  placeLayer.clearLayers();
+  PLACES.forEach(function(p){
+    if(id === 'all' || p.tags.indexOf(id) >= 0){
+      markersById[p.id].addTo(placeLayer);
+    }
+  });
+  var f = FILTERS.filter(function(x){ return x.id === id; })[0];
+  if(id !== 'all'){ toast('已筛选：' + f.label + '（' + PLACES.filter(function(p){ return p.tags.indexOf(id) >= 0; }).length + ' 个地点）'); }
+}
+chipsEl.addEventListener('click', function(e){
+  var btn = e.target.closest('.chip');
+  if(!btn) return;
+  setFilter(btn.getAttribute('data-filter'));
+});
+renderChips();
+
+/* ================= SHEET & PANELS ================= */
+var sheet = document.getElementById('sheet');
+var sheetBody = document.getElementById('sheetBody');
+var sheetGrip = document.getElementById('sheetGrip');
+var sheetTabs = document.getElementById('sheetTabs');
+var isDesktop = function(){ return window.innerWidth >= 900; };
+var sheetOpen = false;
+
+function setSheet(open){
+  if(isDesktop()) return;
+  sheetOpen = !!open;
+  sheet.classList.toggle('open', sheetOpen);
+  document.body.classList.toggle('sheet-open', sheetOpen);
+}
+function closeSheet(){ setSheet(false); }
+
+/* render plan panel */
+function renderPlan(){
+  var h = '';
+  h += '<div class="stats-card">' +
+         '<div class="stat"><b>10.93<small>km</small></b><span>图1轨迹</span></div>' +
+         '<div class="stat"><b>795<small>m</small></b><span>累计爬升</span></div>' +
+         '<div class="stat"><b>757<small>m</small></b><span>最高海拔</span></div>' +
+         '<div class="stat"><b>4:42</b><span>运动耗时</span></div>' +
+         '<div class="stat"><b>2.3<small>km/h</small></b><span>运动均速</span></div>' +
+       '</div>';
+  h += '<div class="sec-title">行程时间轴 <em>点任意条目 · 地图定位</em></div>';
+  h += '<div class="tl">';
+  PLAN.forEach(function(it, i){
+    h += '<button class="tl-item" type="button" data-marker="' + (it.marker || '') + '" data-idx="' + i + '"' + (it.gate ? ' data-gate="1"' : '') + '>' +
+           '<div class="tl-time">' + it.time + '</div>' +
+           '<div class="tl-main">' +
+             '<div class="tl-title"><span>' + it.title + '</span><span class="tl-go">地图</span></div>' +
+             (it.meta ? '<div class="tl-meta">' + it.meta + '</div>' : '') +
+             (it.desc ? '<div class="tl-desc">' + it.desc + '</div>' : '') +
+             (it.gate ? '<div class="tl-gate">' + it.gate + '</div>' : '') +
+           '</div>' +
+         '</button>';
+  });
+  h += '</div>';
+  h += '<div class="sec-title">关门时间一览 <em>到点即执行</em></div>';
+  h += '<div class="gates">' + GATES.map(function(g){
+         return '<div class="gate-item"><b>' + g[0] + '</b><span>' + g[1] + '</span></div>';
+       }).join('') + '</div>';
+  h += '<div class="note-card">' +
+         '<h5>' + SVG_CLOUD + ' 缩水 / 雨天版（放弃登顶）</h5>' +
+         '<p>西北门 → 招呼站 → 茶溪谷 → 雕塑园（约 5.3km，2–2.5h，11:45 午餐）→ 12:15 坐 D 线到云海公园，休整后返程。</p>' +
+       '</div>';
+  h += '<div class="foot">底图 © 高德地图。路线与站点按图1轨迹、OpenStreetMap 及公开资料整理，分段里程为复刻估算；班次、票价、管控以当天现场为准。</div>';
+  document.getElementById('panel-plan').innerHTML = h;
+}
+
+/* render evac panel */
+function renderEvac(){
+  var h = '<div class="sec-title">撤离 · 分流方案 <em>点“地图查看”定位</em></div>';
+  EVAC.forEach(function(c){
+    var cls = 'evac-card' + (c.alert ? ' alert' : '') + (c.end ? ' c-end' : '');
+    h += '<div class="' + cls + '">' +
+           '<div class="evac-head">' +
+             '<div class="evac-no">' + c.no + '</div>' +
+             '<div class="evac-title"><h4>' + c.title + '</h4><span class="tm">' + c.time + '</span></div>' +
+           '</div>' +
+           '<ul class="evac-list">' + c.items.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+           (c.marker ? '<button class="link-btn" type="button" data-marker="' + c.marker + '">在地图上查看 ' + SVG_ARROW + '</button>' : '') +
+         '</div>';
+  });
+  h += '<div class="foot">原则：能量不足/不适 → 就近在 D 线站上车或原路返回；进入山脊段后无公交，由收尾领队陪同并按关门时间下撤。</div>';
+  document.getElementById('panel-evac').innerHTML = h;
+}
+
+document.getElementById('panel-tips').innerHTML = TIPS_HTML;
+renderPlan();
+renderEvac();
+
+/* tabs */
+function switchTab(name){
+  Array.prototype.forEach.call(sheetTabs.querySelectorAll('.tab'), function(b){
+    b.classList.toggle('active', b.getAttribute('data-tab') === name);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.panel'), function(p){
+    p.classList.toggle('active', p.id === 'panel-' + name);
+  });
+  sheetBody.scrollTop = 0;
+}
+sheetTabs.addEventListener('click', function(e){
+  var btn = e.target.closest('.tab');
+  if(!btn) return;
+  switchTab(btn.getAttribute('data-tab'));
+  if(!isDesktop() && !sheetOpen) setSheet(true);
+});
+
+/* sheet toggle + drag */
+var dragState = null;
+function onGripDown(e){
+  if(isDesktop()) return;
+  var y = (e.touches ? e.touches[0].clientY : e.clientY);
+  dragState = {y0:y, t0:Date.now(), moved:0, h:sheet.offsetHeight, open:sheetOpen};
+  sheet.classList.add('dragging');
+  document.addEventListener('mousemove', onGripMove, {passive:true});
+  document.addEventListener('mouseup', onGripUp);
+  document.addEventListener('touchmove', onGripMove, {passive:false});
+  document.addEventListener('touchend', onGripUp);
+  document.addEventListener('touchcancel', onGripUp);
+}
+function onGripMove(e){
+  if(!dragState) return;
+  var y = (e.touches ? e.touches[0].clientY : e.clientY);
+  var dy = y - dragState.y0;
+  dragState.moved = Math.max(dragState.moved, Math.abs(dy));
+  if(e.cancelable) e.preventDefault();
+  var base = dragState.open ? 0 : (dragState.h - sheetPeekPx());
+  var ty = Math.max(0, Math.min(dragState.h - sheetPeekPx(), base + dy));
+  sheet.style.transform = 'translateY(' + ty + 'px)';
+}
+function onGripUp(){
+  if(!dragState) return;
+  var st = dragState; dragState = null;
+  document.removeEventListener('mousemove', onGripMove);
+  document.removeEventListener('mouseup', onGripUp);
+  document.removeEventListener('touchmove', onGripMove);
+  document.removeEventListener('touchend', onGripUp);
+  document.removeEventListener('touchcancel', onGripUp);
+  sheet.classList.remove('dragging');
+  sheet.style.transform = '';
+  if(st.moved < 6){ setSheet(!st.open); return; }
+  if(st.open){ setSheet(st.moved < 80); }
+  else { setSheet(st.moved > 50); }
+}
+function sheetPeekPx(){
+  var v = getComputedStyle(document.documentElement).getPropertyValue('--peek');
+  var n = parseFloat(v);
+  return isNaN(n) ? 86 : n;
+}
+sheetGrip.addEventListener('mousedown', onGripDown);
+sheetGrip.addEventListener('touchstart', onGripDown, {passive:true});
+
+/* timeline + evac marker clicks */
+var focusSeq = 0;
+function focusPlace(id){
+  var p = placesById[id];
+  var m = markersById[id];
+  if(!p || !m) return;
+  if(activeFilter !== 'all' && p.tags.indexOf(activeFilter) < 0) setFilter('all');
+  closeSheet();
+  var targetZoom = Math.max(map.getZoom(), 15.75);
+  var seq = ++focusSeq;
+  var half = map.getSize().divideBy(2);
+  var already = Math.abs(map.getZoom() - targetZoom) < 0.01 && map.latLngToContainerPoint(p.ll).distanceTo(half) < 6;
+  var open = function(){ if(seq === focusSeq && map.hasLayer(m)) m.openPopup(); };
+  if(already){ open(); return; }
+  map.once('moveend', open);
+  map.flyTo(p.ll, targetZoom, {duration:.85, easeLinearity:.25});
+}
+sheetBody.addEventListener('click', function(e){
+  var tl = e.target.closest('.tl-item');
+  if(tl){
+    var id = tl.getAttribute('data-marker');
+    if(!id) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.tl-item'), function(x){ x.classList.toggle('active', x === tl); });
+    focusPlace(id);
+    return;
+  }
+  var lk = e.target.closest('.link-btn');
+  if(lk){
+    var id2 = lk.getAttribute('data-marker');
+    if(id2) focusPlace(id2);
+  }
+});
+map.on('popupopen', function(e){
+  var ll = e.popup.getLatLng();
+  var hitId = null;
+  PLACES.forEach(function(p){
+    if(!hitId && p.ll && Math.abs(p.ll.lat - ll.lat) < 1e-7 && Math.abs(p.ll.lng - ll.lng) < 1e-7) hitId = p.id;
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.tl-item'), function(x){
+    x.classList.toggle('active', !!hitId && x.getAttribute('data-marker') === hitId);
+  });
+});
+
+/* ================= LABEL VISIBILITY BY ZOOM ================= */
+function updateZoomClass(){
+  mapEl.classList.toggle('z-minor', map.getZoom() >= 15);
+}
+map.on('zoomend', updateZoomClass);
+updateZoomClass();
+
+/* ================= FIT / HOME ================= */
+function fitAll(animate){
+  var topH = document.getElementById('topbar').offsetHeight;
+  var opts;
+  if(isDesktop()){
+    opts = {paddingTopLeft:[436, Math.max(70, topH + 16)], paddingBottomRight:[70, 56]};
+  } else {
+    opts = {paddingTopLeft:[24, topH + 8], paddingBottomRight:[58, 116]};
+  }
+  opts.animate = !!animate; opts.duration = .7;
+  map.fitBounds(allBounds, opts);
+}
+fitAll(false);
+
+function updateTopVar(){
+  var h = document.getElementById('topbar').offsetHeight;
+  document.documentElement.style.setProperty('--top-h', h + 'px');
+}
+updateTopVar();
+window.addEventListener('resize', function(){
+  updateTopVar();
+  if(isDesktop()){
+    sheet.classList.remove('open'); document.body.classList.remove('sheet-open');
+  }
+});
+if(window.ResizeObserver){ new ResizeObserver(updateTopVar).observe(document.getElementById('topbar')); }
+document.getElementById('homeBtn').addEventListener('click', function(){ map.closePopup(); fitAll(true); });
+
+/* ================= BASE LAYER TOGGLE ================= */
+var satOn = false;
+var satBtn = document.getElementById('satBtn');
+function setSat(on){
+  satOn = !!on;
+  if(satOn){
+    map.removeLayer(roadLayer);
+    satLayer.addTo(map);
+    satLabel.addTo(map);
+  } else {
+    map.removeLayer(satLayer);
+    map.removeLayer(satLabel);
+    roadLayer.addTo(map);
+  }
+  satBtn.classList.toggle('on', satOn);
+  satBtn.querySelector('span').textContent = satOn ? '地图' : '卫星';
+  satBtn.setAttribute('aria-pressed', satOn ? 'true' : 'false');
+}
+satBtn.addEventListener('click', function(){ setSat(!satOn); });
+
+/* ================= LEGEND ================= */
+var legend = document.getElementById('legend');
+var legendBtn = document.getElementById('legendBtn');
+legendBtn.addEventListener('click', function(){
+  var open = legend.classList.toggle('open');
+  legendBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+if(!isDesktop()){
+  map.on('click', function(){ legend.classList.remove('open'); legendBtn.setAttribute('aria-expanded','false'); });
+}
+map.on('dragstart', function(){ legend.classList.remove('open'); legendBtn.setAttribute('aria-expanded','false'); });
+
+/* ================= LOCATE ================= */
+var locBtn = document.getElementById('locBtn');
+var meMarker = null;
+var locateTimer = null;
+function stopLocating(){ locBtn.classList.remove('locating'); if(locateTimer){ clearTimeout(locateTimer); locateTimer = null; } }
+locBtn.addEventListener('click', function(){
+  locBtn.classList.add('locating');
+  toast('正在定位…');
+  if(locateTimer) clearTimeout(locateTimer);
+  locateTimer = setTimeout(function(){
+    stopLocating();
+    toast('定位超时：请检查定位权限，或在 https / 本地环境打开');
+  }, 9000);
+  map.locate({setView:true, maxZoom:16, enableHighAccuracy:true, timeout:8000});
+});
+map.on('locationfound', function(e){
+  stopLocating();
+  if(meMarker) meMarker.remove();
+  meMarker = L.marker(e.latlng, {
+    icon: L.divIcon({className:'', html:'<div class="me-dot"></div>', iconSize:[16,16], iconAnchor:[8,8]}),
+    interactive:false, zIndexOffset:2000
+  }).addTo(map);
+  var acc = (typeof e.accuracy === 'number') ? Math.round(e.accuracy) : null;
+  toast('已定位到你' + (acc ? '（精度约 ' + acc + 'm）' : '') + ' · 底图为高德坐标系，如有偏差请以现场为准');
+});
+map.on('locationerror', function(){
+  stopLocating();
+  toast('无法获取定位：请在手机设置中允许浏览器定位，或通过 https 打开');
+});
+
+/* ================= TOAST ================= */
+var toastEl = document.getElementById('toast');
+var toastTimer = null;
+function toast(msg, ms){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, ms || 2600);
+}
+
+window.__hikeMap = {map:map, fitAll:fitAll, setFilter:setFilter, setSheet:setSheet, switchTab:switchTab, setSat:setSat, focusPlace:focusPlace, placesById:placesById, markersById:markersById};
+
+/* desktop: open sheet class not needed; ensure map size correct */
+setTimeout(function(){ map.invalidateSize(); }, 300);
+})();
+</script>
+</body>
+</html>
