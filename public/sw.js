@@ -11,7 +11,7 @@
  *
  * 换了模型或运行时，把 CACHE 的版本号 +1 即可让旧缓存失效。
  */
-const CACHE = 'jump-assets-v3';
+const CACHE = 'jump-assets-v4';
 
 // 只接管这些目录，其它请求原样走网络
 // - vendor/mediapipe、models：跳绳摄像头用的大体积运行时/模型
@@ -48,6 +48,12 @@ self.addEventListener('fetch', (event) => {
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
   if (!ASSET_RE.test(url.pathname)) return;   // 非重资源：不干预
+
+  // 清单文件（books.json 等）：内容会变，始终走网络，不缓存，避免更新后看到旧清单
+  if (url.pathname.endsWith('.json')) {
+    event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreVary: true })));
+    return;
+  }
 
   // 音频：可能带 Range(206) —— 单独处理，保证能离线缓存并支持拖动进度
   if (AUDIO_RE.test(url.pathname)) {

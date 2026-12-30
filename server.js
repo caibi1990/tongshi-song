@@ -730,6 +730,12 @@ app.post('/api/qq-doc/write-jump', async (req, res) => {
 // 换了模型文件的话，改这里的 maxAge 或给引用加版本号即可清缓存。
 app.use('/vendor', express.static(path.join(__dirname, 'public', 'vendor'), { maxAge: '30d' }));
 app.use('/models', express.static(path.join(__dirname, 'public', 'models'), { maxAge: '30d' }));
+// 清单类 .json（如绘本 books.json）内容会变，禁止缓存，确保更新后立即可见；
+// 图片/音频内容固定，仍长期缓存。此规则须在 /audio 静态中间件之前。
+app.use('/audio', (req, res, next) => {
+  if (req.path.endsWith('.json')) res.setHeader('Cache-Control', 'no-cache');
+  next();
+});
 app.use('/audio', express.static(path.join(__dirname, 'public', 'audio'), { maxAge: '30d' }));
 
 app.use(express.static(path.join(__dirname, 'public')));
