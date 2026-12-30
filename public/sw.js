@@ -11,13 +11,14 @@
  *
  * 换了模型或运行时，把 CACHE 的版本号 +1 即可让旧缓存失效。
  */
-const CACHE = 'jump-assets-v2';
+const CACHE = 'jump-assets-v3';
 
 // 只接管这些目录，其它请求原样走网络
 // - vendor/mediapipe、models：跳绳摄像头用的大体积运行时/模型
 // - audio/jump：跳绳语音片段
 // - audio/english：英语听力教材（托管音频，缓存后可离线复听）
-const ASSET_RE = /^\/(?:vendor\/mediapipe\/|models\/|audio\/jump\/|audio\/english\/)/;
+// - audio/reading：绘本阅读的页面图片 + 整本音频（缓存后可离线看听）
+const ASSET_RE = /^\/(?:vendor\/mediapipe\/|models\/|audio\/jump\/|audio\/english\/|audio\/reading\/)/;
 
 self.addEventListener('install', () => {
   // 不预缓存：模型只有开了摄像头才需要，替没相机需求的用户下 15MB 不合适
@@ -36,7 +37,8 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-const AUDIO_RE = /^\/audio\/(?:jump|english)\//;
+// 音频文件（.mp3）走分片缓存；reading 目录下的 .jpg 图片不在此列，走普通 cache-first
+const AUDIO_RE = /^\/audio\/(?:jump|english)\/|^\/audio\/reading\/.*\.mp3$/;
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
